@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Danilo Bonani")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.20261128.0114")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.20261128.0142")]
 [assembly: System.Reflection.AssemblyProductAttribute("DLB Baixador PC")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DLB Baixador PC")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
