@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "R9abs609Lis=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\bonan_nxmqqr2\\Downloads\\dlb-programas\\baixador-pc\\BaixadorPC.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\bonan_nxmqqr2\\.nuget\\packages\\microsoft.netframework.referenceassemblies\\1.0.3\\microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
+    "C:\\Users\\bonan_nxmqqr2\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net48\\1.0.3\\microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}

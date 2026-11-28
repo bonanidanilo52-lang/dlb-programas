@@ -229,7 +229,7 @@ namespace CentralDlb
             if (p.PastaAntiga) info.Add("Rodando da pasta Downloads (cópia de teste). Instale para receber atualizações.");
             if (p.VersaoNova != null) info.Add("Mais nova: " + Versao.Bonita(p.VersaoNova));
             else if (p.ErroVerificar != null) info.Add(p.ErroVerificar);
-            else if (p.Id == "sistema" || p.Id == "legendas" || p.Id == "baixador") info.Add("Ainda não publicado no site.");
+            else if (p.Id == "sistema" || p.Id == "legendas" || p.Id == "baixador" || p.Id == "baixadorpc") info.Add("Ainda não publicado no site.");
             if ((p.Id == "legendas" || p.Id == "baixador") && p.Instalado) info.Add("No Premiere: Janela › Extensões › " + p.Nome);
             if (info.Count > 0) k.Corpo.Controls.Add(Quebra(string.Join("   ·   ", info), 9, Tema.Apagado));
 
@@ -237,7 +237,7 @@ namespace CentralDlb
             if (!p.Instalado || p.TemAtualizacao)
             {
                 var b = Tema.Botao(p.Instalado ? "⬆  Atualizar" : "⬇  Instalar", true);
-                b.Enabled = p.UrlInstalador != null && (p.VersaoNova != null || (p.Id != "sistema" && p.Id != "legendas" && p.Id != "baixador"));
+                b.Enabled = p.UrlInstalador != null && (p.VersaoNova != null || (p.Id != "sistema" && p.Id != "legendas" && p.Id != "baixador" && p.Id != "baixadorpc"));
                 b.Click += async (s, e) => await InstalarUm(p);
                 l.Controls.Add(b);
             }

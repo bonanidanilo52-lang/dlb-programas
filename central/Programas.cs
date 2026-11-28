@@ -151,7 +151,63 @@ namespace CentralDlb
             };
             bx.Instalar = (av) => InstalarBaixador(bx, av);
 
-            return new List<Programa> { dlb, cri, sis, leg, bx };
+            var bxpc = new Programa
+            {
+                Id = "baixadorpc", Nome = "DLB Baixador PC", Processo = "DLBBaixadorPC",
+                Descricao = "Programa do PC (sem Premiere): cola o link e baixa o vídeo em MP4 ou só o áudio em MP3.",
+                Cor = Tema.Verde,
+            };
+            bxpc.Checar = () =>
+            {
+                var exe = Path.Combine(BaixadorPcPasta, "DLBBaixadorPC.exe");
+                if (File.Exists(exe))
+                {
+                    bxpc.ExeInstalado = exe;
+                    var vt = Path.Combine(BaixadorPcPasta, "versao.txt");
+                    bxpc.VersaoInstalada = File.Exists(vt) ? File.ReadAllText(vt).Trim() : null;
+                }
+                else { bxpc.ExeInstalado = null; bxpc.VersaoInstalada = null; }
+                var (ver, url) = Item("baixador_pc");
+                bxpc.VersaoNova = ver; bxpc.UrlInstalador = url;
+                return Task.CompletedTask;
+            };
+            bxpc.Instalar = (av) => InstalarBaixadorPc(bxpc, av);
+
+            return new List<Programa> { dlb, cri, sis, leg, bx, bxpc };
+        }
+
+        // ---------- DLB Baixador PC (programa do Windows, sem Premiere) ----------
+        // Só o .exe: o yt-dlp ele mesmo baixa na 1ª vez; ffmpeg/Deno ele reaproveita do DLB Baixador do Premiere se tiver.
+        public static string BaixadorPcPasta => Path.Combine(Locais.Local, "Programs", "DLB Baixador PC");
+
+        static async Task InstalarBaixadorPc(Programa p, Action<string, int> av)
+        {
+            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o DLB Baixador PC ainda não foi publicado no site.");
+            if (Sistema.Aberto(p.Processo))
+                throw new Exception("Feche o DLB Baixador PC primeiro e tente de novo.");
+            var zip = Path.Combine(Locais.Temp, "DLB-Baixador-PC.zip");
+            av("Baixando DLB Baixador PC…", 0);
+            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando DLB Baixador PC… {pc}%", pc));
+            av("Instalando DLB Baixador PC…", -1);
+            await Task.Run(() =>
+            {
+                var novo = BaixadorPcPasta + ".novo";
+                if (Directory.Exists(novo)) Directory.Delete(novo, true);
+                ZipFile.ExtractToDirectory(zip, novo);
+                var dentro = Directory.GetFiles(novo, "DLBBaixadorPC.exe", SearchOption.AllDirectories).FirstOrDefault()
+                             ?? throw new Exception("O pacote do DLB Baixador PC veio sem o DLBBaixadorPC.exe.");
+                var raiz = Path.GetDirectoryName(dentro);
+                Directory.CreateDirectory(Path.GetDirectoryName(BaixadorPcPasta));
+                if (Directory.Exists(BaixadorPcPasta)) Directory.Delete(BaixadorPcPasta, true);
+                Directory.Move(raiz, BaixadorPcPasta);
+                if (Directory.Exists(novo)) Directory.Delete(novo, true);
+                File.WriteAllText(Path.Combine(BaixadorPcPasta, "versao.txt"), p.VersaoNova ?? "");
+                var exe = Path.Combine(BaixadorPcPasta, "DLBBaixadorPC.exe");
+                Sistema.Atalho(Path.Combine(Sistema.AreaDeTrabalho, "DLB Baixador PC.lnk"), exe);
+                Sistema.Atalho(Path.Combine(Sistema.MenuIniciar, "DLB Baixador PC.lnk"), exe);
+                try { File.Delete(zip); } catch { }
+            });
+            Log.Info($"DLB Baixador PC instalado ({p.VersaoNova}).");
         }
 
         // ---------- DLB Baixador (plugin do Premiere) ----------
