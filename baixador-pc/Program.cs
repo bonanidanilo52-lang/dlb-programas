@@ -126,20 +126,67 @@ namespace BaixadorPc
         void Travar(bool sim) { foreach (var b in new[] { baixar, colar, procurar, atualizar }) b.Enabled = !sim; formato.Enabled = link.Enabled = pasta.Enabled = !sim; }
 
         // ---------- motor (yt-dlp) ----------
+        /// <summary>Deixa pronto o que o download precisa (só na 1ª vez ou ao "Atualizar o motor"):
+        /// yt-dlp (o motor), ffmpeg (junta vídeo + áudio — o YouTube manda separado) e Deno (o YouTube exige para liberar os formatos).</summary>
         async Task PrepararYtdlp(bool forcar)
         {
-            if (File.Exists(Ytdlp) && !forcar) return;
             Directory.CreateDirectory(Bin);
-            Status("Baixando o motor de download (só na primeira vez)…");
-            var tmp = Ytdlp + ".baixando";
-            using (var h = new HttpClient())
+            if (forcar || !File.Exists(Ytdlp))
+                await BaixarArquivo("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe", Ytdlp, "o motor de download");
+            if (Achar("ffmpeg.exe") == null)
+                await BaixarDoZip("https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip",
+                    new[] { "ffmpeg.exe", "ffprobe.exe" }, "o ffmpeg (junta vídeo e áudio, ~140 MB)");
+            if (forcar || Achar("deno.exe") == null)
+                await BaixarDoZip("https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip",
+                    new[] { "deno.exe" }, "o Deno (exigido pelo YouTube, ~45 MB)");
+        }
+
+        async Task BaixarArquivo(string url, string destino, string nome)
+        {
+            var tmp = destino + ".baixando";
+            using (var h = new HttpClient { Timeout = TimeSpan.FromMinutes(30) })
             {
                 h.DefaultRequestHeaders.UserAgent.ParseAdd("DLB-Baixador-PC");
-                var dados = await h.GetByteArrayAsync("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe");
-                File.WriteAllBytes(tmp, dados);
+                using (var r = await h.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
+                {
+                    r.EnsureSuccessStatusCode();
+                    var total = r.Content.Headers.ContentLength ?? 0;
+                    using (var de = await r.Content.ReadAsStreamAsync())
+                    using (var para = File.Create(tmp))
+                    {
+                        var buf = new byte[81920]; long lido = 0; int n, ultimo = -1;
+                        while ((n = await de.ReadAsync(buf, 0, buf.Length)) > 0)
+                        {
+                            await para.WriteAsync(buf, 0, n); lido += n;
+                            int pc = total > 0 ? (int)(lido * 100 / total) : -1;
+                            if (pc != ultimo)
+                            {
+                                ultimo = pc;
+                                if (pc >= 0) barra.Value = pc * 10;
+                                Status($"Preparando (só na primeira vez): baixando {nome}… {(pc >= 0 ? pc + "%" : (lido / 1048576) + " MB")}");
+                            }
+                        }
+                    }
+                }
             }
-            if (File.Exists(Ytdlp)) File.Delete(Ytdlp);
-            File.Move(tmp, Ytdlp);
+            if (File.Exists(destino)) File.Delete(destino);
+            File.Move(tmp, destino);
+            barra.Value = 0;
+        }
+
+        async Task BaixarDoZip(string url, string[] arquivos, string nome)
+        {
+            var zip = Path.Combine(Bin, "temp.zip");
+            await BaixarArquivo(url, zip, nome);
+            Status($"Preparando: instalando {nome.Split('(')[0].Trim()}…");
+            await Task.Run(() =>
+            {
+                using (var z = System.IO.Compression.ZipFile.OpenRead(zip))
+                    foreach (var e in z.Entries)
+                        if (arquivos.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
+                            System.IO.Compression.ZipFileExtensions.ExtractToFile(e, Path.Combine(Bin, e.Name), true);
+                File.Delete(zip);
+            });
         }
 
         /// <summary>Procura uma ferramenta (ffmpeg, deno) na nossa pasta, na do plugin do Premiere ou no PATH.</summary>
@@ -182,7 +229,7 @@ namespace BaixadorPc
                 var a = new StringBuilder("--newline --no-playlist --no-mtime --encoding utf-8 ");
                 a.Append("-f ").Append(Aspas(sel)).Append(' ');
                 a.Append("-o ").Append(Aspas(Path.Combine(pasta.Text, "%(title).150B.%(ext)s"))).Append(' ');
-                a.Append("--print after_move:filepath ");
+                a.Append("--print after_move:filepath --progress "); // --print deixa quieto; --progress devolve a barra
                 if (ff) a.Append("--ffmpeg-location ").Append(Aspas(Path.GetDirectoryName(ffmpeg))).Append(' ');
                 if (ff && formato.SelectedIndex < 3) a.Append("--merge-output-format mp4 ");
                 if (ff && formato.SelectedIndex == 3) a.Append("-x --audio-format mp3 --audio-quality 0 ");
