@@ -15,7 +15,7 @@ namespace CentralDlb
     static class Locais
     {
         public const string Dono = "bonanidanilo52-lang";
-        public const string Site = "https://dlb-programas.netlify.app";
+        public const string Site = "https://bonanidanilo52-lang.github.io/dlb-programas/";
         public const string Versoes = "https://raw.githubusercontent.com/" + Dono + "/dlb-programas/main/site/versoes.json";
 
         public static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
