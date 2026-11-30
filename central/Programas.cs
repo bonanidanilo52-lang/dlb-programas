@@ -54,13 +54,13 @@ namespace CentralDlb
         {
             var dlb = new Programa
             {
-                Id = "dlb", Nome = "DLB", Processo = "DLB",
+                Id = "dlb", Nome = "Lumen Studio", Processo = "DLB",
                 Descricao = "Gestão da empresa: clientes, trabalhos, agenda, financeiro, orçamentos, relatórios e Instagram.",
                 Cor = Tema.Laranja,
             };
             dlb.Checar = async () =>
             {
-                var (v, exe) = Sistema.Instalado(n => n == "DLB" || n.StartsWith("DLB 1") || n.StartsWith("Studio"));
+                var (v, exe) = Sistema.Instalado(n => n == "DLB" || n.StartsWith("DLB 1") || n.StartsWith("Studio") || n.StartsWith("Lumen Studio"));
                 dlb.VersaoInstalada = v; dlb.ExeInstalado = exe;
                 dlb.UrlInstalador = $"https://github.com/{Locais.Dono}/studio-download/releases/latest/download/Studio-Instalador.exe";
                 dlb.VersaoNova = await VersaoYml("studio-download");
@@ -69,13 +69,13 @@ namespace CentralDlb
 
             var cri = new Programa
             {
-                Id = "criativo", Nome = "DLB Criativo", Processo = "DLB Criativo",
+                Id = "criativo", Nome = "Lumen Criativo", Processo = "DLB Criativo",
                 Descricao = "Quadros de ideias, roteiros e storyboard (estilo Milanote).",
                 Cor = Tema.Azul,
             };
             cri.Checar = async () =>
             {
-                var (v, exe) = Sistema.Instalado(n => n.StartsWith("DLB Criativo"));
+                var (v, exe) = Sistema.Instalado(n => n.StartsWith("DLB Criativo") || n.StartsWith("Lumen Criativo"));
                 cri.VersaoInstalada = v; cri.ExeInstalado = exe;
                 cri.UrlInstalador = $"https://github.com/{Locais.Dono}/dlb-criativo-download/releases/latest/download/DLB-Criativo-Instalador.exe";
                 cri.VersaoNova = await VersaoYml("dlb-criativo-download");
@@ -84,7 +84,7 @@ namespace CentralDlb
 
             var sis = new Programa
             {
-                Id = "sistema", Nome = "DLB Sistema", Processo = "DLBSistema",
+                Id = "sistema", Nome = "Lumen Sistema", Processo = "DLBSistema",
                 Descricao = "Monitor do PC: temperatura, FPS no jogo, Modo Jogo, Modo Render e manutenção.",
                 Cor = Tema.Creme,
             };
@@ -109,7 +109,7 @@ namespace CentralDlb
 
             var leg = new Programa
             {
-                Id = "legendas", Nome = "DLB Legendas", Processo = "Adobe Premiere Pro",
+                Id = "legendas", Nome = "Lumen Legendas", Processo = "Adobe Premiere Pro",
                 Descricao = "Plugin do Premiere: textos e legendas animadas, com legenda automática que ouve o vídeo.",
                 Cor = Tema.Laranja,
             };
@@ -131,7 +131,7 @@ namespace CentralDlb
 
             var bx = new Programa
             {
-                Id = "baixador", Nome = "DLB Baixador", Processo = "Adobe Premiere Pro",
+                Id = "baixador", Nome = "Lumen Baixador para Premiere", Processo = "Adobe Premiere Pro",
                 Descricao = "Plugin do Premiere: baixa vídeo ou só o áudio por link (YouTube, Instagram, Vimeo…) e já importa no projeto.",
                 Cor = Tema.Azul,
             };
@@ -153,18 +153,25 @@ namespace CentralDlb
 
             var bxpc = new Programa
             {
-                Id = "baixadorpc", Nome = "DLB Baixador PC", Processo = "DLBBaixadorPC",
+                Id = "baixadorpc", Nome = "Lumen Baixador", Processo = "LumenBaixador",
                 Descricao = "Programa do PC (sem Premiere): cola o link e baixa o vídeo em MP4 ou só o áudio em MP3.",
                 Cor = Tema.Verde,
             };
             bxpc.Checar = () =>
             {
-                var exe = Path.Combine(BaixadorPcPasta, "DLBBaixadorPC.exe");
+                var exe = Path.Combine(BaixadorPcPasta, BaixadorExe);
+                var velho = Path.Combine(BaixadorPcPastaAntiga, "DLBBaixadorPC.exe");
+                bxpc.PastaAntiga = false;
                 if (File.Exists(exe))
                 {
                     bxpc.ExeInstalado = exe;
                     var vt = Path.Combine(BaixadorPcPasta, "versao.txt");
                     bxpc.VersaoInstalada = File.Exists(vt) ? File.ReadAllText(vt).Trim() : null;
+                }
+                else if (File.Exists(velho))
+                {
+                    // ainda é o "DLB Baixador PC": conta como instalado, mas pede a atualização para o Lumen Baixador
+                    bxpc.ExeInstalado = velho; bxpc.VersaoInstalada = null; bxpc.PastaAntiga = true;
                 }
                 else { bxpc.ExeInstalado = null; bxpc.VersaoInstalada = null; }
                 var (ver, url) = Item("baixador_pc");
@@ -176,38 +183,49 @@ namespace CentralDlb
             return new List<Programa> { dlb, cri, sis, leg, bx, bxpc };
         }
 
-        // ---------- DLB Baixador PC (programa do Windows, sem Premiere) ----------
-        // Só o .exe: o yt-dlp ele mesmo baixa na 1ª vez; ffmpeg/Deno ele reaproveita do DLB Baixador do Premiere se tiver.
-        public static string BaixadorPcPasta => Path.Combine(Locais.Local, "Programs", "DLB Baixador PC");
+        // ---------- Lumen Baixador (programa do Windows, sem Premiere; antes "DLB Baixador PC") ----------
+        // Só o .exe: o yt-dlp ele mesmo baixa na 1ª vez; ffmpeg/Deno ele reaproveita do plugin do Premiere se tiver.
+        public const string BaixadorExe = "LumenBaixador.exe";
+        public static string BaixadorPcPasta => Path.Combine(Locais.Local, "Programs", "Lumen Baixador");
+        public static string BaixadorPcPastaAntiga => Path.Combine(Locais.Local, "Programs", "DLB Baixador PC");
 
         static async Task InstalarBaixadorPc(Programa p, Action<string, int> av)
         {
-            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o DLB Baixador PC ainda não foi publicado no site.");
-            if (Sistema.Aberto(p.Processo))
-                throw new Exception("Feche o DLB Baixador PC primeiro e tente de novo.");
-            var zip = Path.Combine(Locais.Temp, "DLB-Baixador-PC.zip");
-            av("Baixando DLB Baixador PC…", 0);
-            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando DLB Baixador PC… {pc}%", pc));
-            av("Instalando DLB Baixador PC…", -1);
+            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o Lumen Baixador ainda não foi publicado no site.");
+            if (Sistema.Aberto(p.Processo) || Sistema.Aberto("DLBBaixadorPC"))
+                throw new Exception("Feche o Lumen Baixador primeiro e tente de novo.");
+            var zip = Path.Combine(Locais.Temp, "Lumen-Baixador.zip");
+            av("Baixando Lumen Baixador…", 0);
+            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando Lumen Baixador… {pc}%", pc));
+            av("Instalando Lumen Baixador…", -1);
             await Task.Run(() =>
             {
                 var novo = BaixadorPcPasta + ".novo";
                 if (Directory.Exists(novo)) Directory.Delete(novo, true);
                 ZipFile.ExtractToDirectory(zip, novo);
-                var dentro = Directory.GetFiles(novo, "DLBBaixadorPC.exe", SearchOption.AllDirectories).FirstOrDefault()
-                             ?? throw new Exception("O pacote do DLB Baixador PC veio sem o DLBBaixadorPC.exe.");
+                // aceita o pacote novo (LumenBaixador.exe) e o antigo (DLBBaixadorPC.exe)
+                var dentro = Directory.GetFiles(novo, BaixadorExe, SearchOption.AllDirectories).FirstOrDefault()
+                             ?? Directory.GetFiles(novo, "DLBBaixadorPC.exe", SearchOption.AllDirectories).FirstOrDefault()
+                             ?? throw new Exception("O pacote do Lumen Baixador veio sem o programa dentro.");
                 var raiz = Path.GetDirectoryName(dentro);
                 Directory.CreateDirectory(Path.GetDirectoryName(BaixadorPcPasta));
                 if (Directory.Exists(BaixadorPcPasta)) Directory.Delete(BaixadorPcPasta, true);
                 Directory.Move(raiz, BaixadorPcPasta);
                 if (Directory.Exists(novo)) Directory.Delete(novo, true);
+                if (Path.GetFileName(dentro) != BaixadorExe)
+                    File.Move(Path.Combine(BaixadorPcPasta, Path.GetFileName(dentro)), Path.Combine(BaixadorPcPasta, BaixadorExe));
                 File.WriteAllText(Path.Combine(BaixadorPcPasta, "versao.txt"), p.VersaoNova ?? "");
-                var exe = Path.Combine(BaixadorPcPasta, "DLBBaixadorPC.exe");
-                Sistema.Atalho(Path.Combine(Sistema.AreaDeTrabalho, "DLB Baixador PC.lnk"), exe);
-                Sistema.Atalho(Path.Combine(Sistema.MenuIniciar, "DLB Baixador PC.lnk"), exe);
+                var exe = Path.Combine(BaixadorPcPasta, BaixadorExe);
+                Sistema.Atalho(Path.Combine(Sistema.AreaDeTrabalho, "Lumen Baixador.lnk"), exe);
+                Sistema.Atalho(Path.Combine(Sistema.MenuIniciar, "Lumen Baixador.lnk"), exe);
+
+                // tira o "DLB Baixador PC" antigo (só o programa e os atalhos; as ferramentas e a pasta de vídeos ficam)
+                foreach (var l in new[] { Path.Combine(Sistema.AreaDeTrabalho, "DLB Baixador PC.lnk"), Path.Combine(Sistema.MenuIniciar, "DLB Baixador PC.lnk") })
+                    try { File.Delete(l); } catch { }
+                try { if (Directory.Exists(BaixadorPcPastaAntiga)) Directory.Delete(BaixadorPcPastaAntiga, true); } catch (Exception e) { Log.Info("apagar Baixador antigo: " + e.Message); }
                 try { File.Delete(zip); } catch { }
             });
-            Log.Info($"DLB Baixador PC instalado ({p.VersaoNova}).");
+            Log.Info($"Lumen Baixador instalado ({p.VersaoNova}).");
         }
 
         // ---------- DLB Baixador (plugin do Premiere) ----------
@@ -216,14 +234,14 @@ namespace CentralDlb
 
         static async Task InstalarBaixador(Programa p, Action<string, int> av)
         {
-            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o DLB Baixador ainda não foi publicado no site.");
+            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o Lumen Baixador para Premiere ainda não foi publicado no site.");
             if (Sistema.Aberto(p.Processo))
                 throw new Exception("Feche o Premiere primeiro e tente de novo.");
             var zip = Path.Combine(Locais.Temp, "DLB-Baixador.zip");
-            av("Baixando DLB Baixador…", 0);
-            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando DLB Baixador… {pc}%", pc));
+            av("Baixando Lumen Baixador para Premiere…", 0);
+            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando Lumen Baixador para Premiere… {pc}%", pc));
             av("Instalando o plugin no Premiere…", -1);
-            await Task.Run(() => InstalarPainelCep(zip, BaixadorPasta, p.VersaoNova, "DLB Baixador"));
+            await Task.Run(() => InstalarPainelCep(zip, BaixadorPasta, p.VersaoNova, "Lumen Baixador para Premiere"));
             Log.Info($"DLB Baixador instalado ({p.VersaoNova}).");
         }
 
@@ -277,16 +295,16 @@ namespace CentralDlb
 
         static async Task InstalarLegendas(Programa p, Action<string, int> av)
         {
-            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o DLB Legendas ainda não foi publicado no site.");
+            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o Lumen Legendas ainda não foi publicado no site.");
             if (Sistema.Aberto(p.Processo))
                 throw new Exception("Feche o Premiere primeiro e tente de novo.");
 
             // 1) o plugin
             var zip = Path.Combine(Locais.Temp, "DLB-Legendas.zip");
-            av("Baixando DLB Legendas…", 0);
-            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando DLB Legendas… {pc}%", pc));
+            av("Baixando Lumen Legendas…", 0);
+            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando Lumen Legendas… {pc}%", pc));
             av("Instalando o plugin no Premiere…", -1);
-            await Task.Run(() => InstalarPainelCep(zip, LegendasPasta, p.VersaoNova, "DLB Legendas"));
+            await Task.Run(() => InstalarPainelCep(zip, LegendasPasta, p.VersaoNova, "Lumen Legendas"));
 
             // 2) a transcrição (Whisper na placa de vídeo) — só baixa o que faltar
             Directory.CreateDirectory(Path.Combine(WhisperPasta, "bin"));
@@ -348,14 +366,14 @@ namespace CentralDlb
 
         static async Task InstalarSistema(Programa p, Action<string, int> av)
         {
-            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o DLB Sistema ainda não foi publicado no site.");
+            if (p.UrlInstalador == null) throw new Exception("Sem internet ou o Lumen Sistema ainda não foi publicado no site.");
             if (Sistema.Aberto(p.Processo))
-                throw new Exception("Feche o DLB Sistema primeiro (clique com o botão direito no ícone perto do relógio › Sair) e tente de novo.");
+                throw new Exception("Feche o Lumen Sistema primeiro (clique com o botão direito no ícone perto do relógio › Sair) e tente de novo.");
 
             if (!TemNet8Desktop())
             {
                 var rt = Path.Combine(Locais.Temp, "dotnet8-desktop.exe");
-                av("Baixando o .NET 8 (necessário para o DLB Sistema)…", 0);
+                av("Baixando o .NET 8 (necessário para o Lumen Sistema)…", 0);
                 await Rede.Baixar("https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe", rt, pc => av($"Baixando o .NET 8… {pc}%", pc));
                 av("Instalando o .NET 8 (o Windows vai pedir permissão)…", -1);
                 await Task.Run(() =>
@@ -368,9 +386,9 @@ namespace CentralDlb
             }
 
             var zip = Path.Combine(Locais.Temp, "DLB-Sistema.zip");
-            av("Baixando DLB Sistema…", 0);
-            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando DLB Sistema… {pc}%", pc));
-            av("Instalando DLB Sistema…", -1);
+            av("Baixando Lumen Sistema…", 0);
+            await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando Lumen Sistema… {pc}%", pc));
+            av("Instalando Lumen Sistema…", -1);
             await Task.Run(() =>
             {
                 var novo = SistemaPasta + ".novo";
@@ -378,7 +396,7 @@ namespace CentralDlb
                 ZipFile.ExtractToDirectory(zip, novo);
                 // o .zip pode ter tudo dentro de uma pasta só
                 var dentro = Directory.GetFiles(novo, "DLBSistema.exe", SearchOption.AllDirectories).FirstOrDefault()
-                             ?? throw new Exception("O pacote do DLB Sistema veio sem o DLBSistema.exe.");
+                             ?? throw new Exception("O pacote do Lumen Sistema veio sem o DLBSistema.exe.");
                 var raiz = Path.GetDirectoryName(dentro);
                 if (Directory.Exists(SistemaPasta)) Directory.Delete(SistemaPasta, true);
                 Directory.Move(raiz, SistemaPasta);

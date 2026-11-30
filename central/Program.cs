@@ -22,8 +22,8 @@ namespace CentralDlb
 
             if (a.Contains("--desinstalar"))
             {
-                if (MessageBox.Show("Desinstalar a Central DLB?\n\nOs programas (DLB, DLB Criativo, DLB Sistema) e os seus backups continuam onde estão.",
-                        "Central DLB", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                if (MessageBox.Show("Desinstalar a Lumen Central?\n\nOs programas (Lumen Studio, Lumen Criativo, Lumen Sistema) e os seus backups continuam onde estão.",
+                        "Lumen Central", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     Instalacao.Desinstalar();
                 return 0;
             }
@@ -51,15 +51,15 @@ namespace CentralDlb
                 catch (Exception e)
                 {
                     Log.Info("instalar: " + e);
-                    MessageBox.Show("Não consegui instalar a Central neste PC:\n" + e.Message + "\n\nEla vai abrir assim mesmo.", "Central DLB");
+                    MessageBox.Show("Não consegui instalar a Central neste PC:\n" + e.Message + "\n\nEla vai abrir assim mesmo.", "Lumen Central");
                 }
             }
 
-            using (var mtx = new Mutex(true, "CentralDLB-janela", out bool sozinho))
+            using (var mtx = new Mutex(true, "LumenCentral-janela", out bool sozinho))
             {
                 if (!sozinho)
                 {
-                    MessageBox.Show("A Central DLB já está aberta.", "Central DLB");
+                    MessageBox.Show("A Lumen Central já está aberta.", "Lumen Central");
                     return 0;
                 }
                 Application.Run(new Janela(a.Contains("--bemvindo"), a.Contains("--atualizada")));
@@ -69,7 +69,7 @@ namespace CentralDlb
 
         static int BackupSilencioso()
         {
-            using (var mtx = new Mutex(true, "CentralDLB-backup", out bool sozinho))
+            using (var mtx = new Mutex(true, "LumenCentral-backup", out bool sozinho))
             {
                 if (!sozinho) return 0;
                 var c = Config.Carregar();
@@ -109,7 +109,7 @@ namespace CentralDlb
         /// <summary>Mostra um aviso no canto da tela por alguns segundos e fecha.</summary>
         static void Balao(string titulo, string texto, ToolTipIcon ic)
         {
-            using (var ni = new NotifyIcon { Icon = Tema.Icone, Visible = true, Text = "Central DLB" })
+            using (var ni = new NotifyIcon { Icon = Tema.Icone, Visible = true, Text = "Lumen Central" })
             {
                 ni.BalloonTipClicked += (s, e) => Sistema.Abrir(Locais.ExeInstalado);
                 ni.ShowBalloonTip(8000, titulo, texto, ic);

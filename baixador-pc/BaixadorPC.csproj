@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- DLB Baixador PC: baixa vídeo/áudio por link, sem precisar do Premiere. Mesmo esquema da Central (.NET Framework 4.8). -->
+  <!-- Lumen Baixador (antes DLB Baixador PC): baixa vídeo/áudio por link, sem precisar do Premiere. Mesmo esquema da Central (.NET Framework 4.8). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>DLBBaixadorPC</AssemblyName>
+    <AssemblyName>LumenBaixador</AssemblyName>
     <RootNamespace>BaixadorPc</RootNamespace>
-    <Product>DLB Baixador PC</Product>
-    <AssemblyTitle>DLB Baixador PC</AssemblyTitle>
+    <Product>Lumen Baixador</Product>
+    <AssemblyTitle>Lumen Baixador</AssemblyTitle>
     <Company>Danilo Bonani</Company>
     <VersaoDLB Condition="'$(VersaoDLB)' == ''">1.0.0</VersaoDLB>
     <Version>1.0.0</Version>

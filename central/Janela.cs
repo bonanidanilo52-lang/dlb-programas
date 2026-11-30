@@ -15,12 +15,13 @@ namespace CentralDlb
         readonly List<Programa> progs = Catalogo.Todos();
         readonly Panel rolagem = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Tema.Fundo };
         readonly FlowLayoutPanel lista = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = Tema.Fundo, Location = Point.Empty };
-        readonly Panel faixaAviso = new Panel { Dock = DockStyle.Top, Visible = false, BackColor = Color.FromArgb(0x3A, 0x26, 0x14) };
+        readonly Panel faixaAviso = new Panel { Dock = DockStyle.Top, Visible = false, BackColor = Tema.Cartao2 };
         readonly Label txAviso = new Label { AutoSize = false, Dock = DockStyle.Fill, ForeColor = Tema.Texto, TextAlign = ContentAlignment.MiddleLeft };
         readonly Button btAviso;
-        readonly ProgressBar barra = new ProgressBar { Dock = DockStyle.Right, Visible = false, Style = ProgressBarStyle.Continuous };
+        readonly BarraLumen barra = new BarraLumen { Dock = DockStyle.Right, Visible = false };
         readonly Label txStatus = new Label { Dock = DockStyle.Fill, ForeColor = Tema.Apagado, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         readonly Button abaProg, abaBk;
+        readonly Numeros numeros = new Numeros { Dock = DockStyle.Fill };
         string aba = "prog";
         bool ocupado;
         readonly bool bemVindo, atualizada;
@@ -30,15 +31,15 @@ namespace CentralDlb
         {
             this.bemVindo = bemVindo; this.atualizada = atualizada;
             using (var g = CreateGraphics()) Tema.Escala = g.DpiX / 96f;
-            Text = "Central DLB"; Icon = Tema.Icone; BackColor = Tema.Fundo; ForeColor = Tema.Texto; Font = Tema.Fonte(10);
+            Text = "Lumen Central"; Icon = Tema.Icone; BackColor = Tema.Fundo; ForeColor = Tema.Texto; Font = Tema.Fonte(10);
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(Tema.D(900), Tema.D(720)); MinimumSize = new Size(Tema.D(560), Tema.D(520));
             DoubleBuffered = true;
 
             // ---- topo ----
             var topo = new Panel { Dock = DockStyle.Top, Height = Tema.D(76), BackColor = Tema.Fundo, Padding = new Padding(Tema.D(22), Tema.D(14), Tema.D(22), 0) };
-            var logo = new PictureBox { Image = new Icon(Tema.Icone, Tema.D(48), Tema.D(48)).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(Tema.D(48), Tema.D(48)), Location = new Point(Tema.D(22), Tema.D(14)) };
-            var titulo = Tema.Rotulo("Central DLB", 17, Tema.Texto, FontStyle.Bold); titulo.Location = new Point(Tema.D(80), Tema.D(10));
+            var logo = new PictureBox { Image = new Icon(Tema.Icone, Tema.D(48), Tema.D(48)).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(Tema.D(44), Tema.D(44)), Location = new Point(Tema.D(24), Tema.D(16)) };
+            var titulo = Tema.Rotulo("LUMEN CENTRAL", 14, Tema.Texto, FontStyle.Bold); titulo.Location = new Point(Tema.D(80), Tema.D(14));
             var sub = Tema.Rotulo("Instala, atualiza e guarda o backup dos seus programas", 9.5f, Tema.Apagado); sub.Location = new Point(Tema.D(82), Tema.D(46));
             var ver = Tema.Rotulo("versão " + Versao.Bonita(Versao.Atual), 8.5f, Tema.Apagado); ver.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             topo.Controls.AddRange(new Control[] { logo, titulo, sub, ver });
@@ -46,7 +47,7 @@ namespace CentralDlb
 
             // ---- abas ----
             var abas = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Tema.D(50), BackColor = Tema.Fundo, Padding = new Padding(Tema.D(20), Tema.D(6), 0, 0) };
-            abaProg = Tema.Botao("📦  Programas"); abaBk = Tema.Botao("💾  Backup");
+            abaProg = Tema.Botao("Programas"); abaBk = Tema.Botao("Backup");
             abaProg.Click += (s, e) => Trocar("prog"); abaBk.Click += (s, e) => Trocar("bk");
             abas.Controls.AddRange(new Control[] { abaProg, abaBk });
 
@@ -56,7 +57,7 @@ namespace CentralDlb
             faixaAviso.Controls.Add(txAviso); faixaAviso.Controls.Add(btAviso);
 
             // ---- rodapé ----
-            var rodape = new Panel { Dock = DockStyle.Bottom, Height = Tema.D(40), BackColor = Color.FromArgb(0x12, 0x12, 0x14), Padding = new Padding(Tema.D(22), Tema.D(8), Tema.D(22), Tema.D(8)) };
+            var rodape = new Panel { Dock = DockStyle.Bottom, Height = Tema.D(40), BackColor = Tema.Fundo, Padding = new Padding(Tema.D(22), Tema.D(8), Tema.D(22), Tema.D(8)) };
             barra.Width = Tema.D(220);
             rodape.Controls.Add(txStatus); rodape.Controls.Add(barra);
 
@@ -65,7 +66,13 @@ namespace CentralDlb
             rolagem.Controls.Add(lista);
             rolagem.Resize += (s, e) => AjustarLargura();
 
-            Controls.Add(rolagem); Controls.Add(faixaAviso); Controls.Add(abas); Controls.Add(topo); Controls.Add(rodape);
+            // ---- números grandes (como no Lumen Import) ----
+            var caixaNumeros = new Panel { Dock = DockStyle.Top, Height = Tema.D(112), BackColor = Tema.Fundo, Padding = new Padding(Tema.D(22), Tema.D(2), Tema.D(22), Tema.D(10)) };
+            caixaNumeros.Controls.Add(numeros);
+            rodape.Paint += (s, e) => { using (var pen = new Pen(Tema.Borda)) e.Graphics.DrawLine(pen, 0, 0, rodape.Width, 0); };
+            HandleCreated += (s, e) => Tema.TituloEscuro(this);
+
+            Controls.Add(rolagem); Controls.Add(faixaAviso); Controls.Add(abas); Controls.Add(caixaNumeros); Controls.Add(topo); Controls.Add(rodape);
             Trocar("prog");
             Shown += async (s, e) => await Iniciar();
         }
@@ -82,8 +89,8 @@ namespace CentralDlb
             if (InvokeRequired) { BeginInvoke(new Action(() => Status(t, pct))); return; }
             txStatus.Text = t;
             if (pct == -2) { barra.Visible = false; }
-            else if (pct < 0) { barra.Visible = true; barra.Style = ProgressBarStyle.Marquee; }
-            else { barra.Visible = true; barra.Style = ProgressBarStyle.Continuous; barra.Value = Math.Max(0, Math.Min(100, pct)); }
+            else if (pct < 0) { barra.Visible = true; barra.Valor = -1; }
+            else { barra.Visible = true; barra.Valor = Math.Max(0, Math.Min(100, pct)) / 100.0; }
         }
 
         void Trocar(string qual)
@@ -92,9 +99,11 @@ namespace CentralDlb
             foreach (var (b, id) in new[] { (abaProg, "prog"), (abaBk, "bk") })
             {
                 var ativo = id == aba;
-                b.BackColor = ativo ? Tema.Cartao : Tema.Fundo;
-                b.ForeColor = ativo ? Tema.Laranja : Tema.Apagado;
-                b.Font = Tema.Fonte(11, ativo ? FontStyle.Bold : FontStyle.Regular);
+                b.BackColor = ativo ? Tema.Branco : Tema.Fundo;
+                b.ForeColor = ativo ? Color.Black : Tema.Apagado;
+                ((BotaoLumen)b).Contorno = ativo ? Color.Empty : Tema.Borda;
+                b.Font = Tema.Fonte(10.5f, ativo ? FontStyle.Bold : FontStyle.Regular);
+                b.Invalidate();
             }
             Montar();
         }
@@ -106,9 +115,29 @@ namespace CentralDlb
             lista.Controls.Clear();
             if (aba == "prog") MontarProgramas(); else MontarBackup();
             lista.ResumeLayout();
+            AtualizarNumeros();
             rolagem.AutoScrollPosition = Point.Empty;
             lista.Location = new Point(Tema.D(22), Tema.D(8));
             AjustarLargura();
+        }
+
+        void AtualizarNumeros()
+        {
+            var falta = progs.Count(p => !p.Instalado || p.TemAtualizacao);
+            string bk = "—";
+            if (DateTime.TryParse(cfg.UltimoBackup, out var ult))
+            {
+                var dias = (int)(DateTime.Today - ult.Date).TotalDays;
+                bk = dias <= 0 ? "hoje" : dias == 1 ? "ontem" : dias + " dias";
+            }
+            numeros.Itens = new[]
+            {
+                (progs.Count.ToString(), "Programas"),
+                (progs.Count(p => p.Instalado).ToString(), "Instalados"),
+                (falta.ToString(), "Para instalar ou atualizar"),
+                (bk, "Último backup"),
+            };
+            numeros.Invalidate();
         }
 
         void AjustarLargura()
@@ -124,7 +153,7 @@ namespace CentralDlb
         async Task Iniciar()
         {
             if (bemVindo || atualizada)
-                MostrarAviso(atualizada ? "✓ A Central DLB foi atualizada." : "✓ Central DLB instalada. Ela fica na Área de Trabalho e no Menu Iniciar.", null, null);
+                MostrarAviso(atualizada ? "✓ A Lumen Central foi atualizada." : "✓ Lumen Central instalada. Ela fica na Área de Trabalho e no Menu Iniciar.", null, null);
             await Verificar();
             if (capturaPasta != null) { await SalvarCapturas(); Close(); }
         }
@@ -149,7 +178,7 @@ namespace CentralDlb
             }
             var (vc, uc) = Catalogo.Item("central");
             if (vc != null && uc != null && Versao.Maior(vc, Versao.Atual))
-                MostrarAviso($"Tem uma Central DLB nova ({Versao.Bonita(vc)}).", "Atualizar a Central", async () => await AtualizarCentral(uc));
+                MostrarAviso($"Tem uma Lumen Central nova ({Versao.Bonita(vc)}).", "Atualizar a Central", async () => await AtualizarCentral(uc));
             var falta = progs.Count(p => !p.Instalado || p.TemAtualizacao);
             Status(Catalogo.Versoes == null && progs.All(p => p.ErroVerificar != null) ? "Sem internet: não deu para ver as versões novas." :
                    falta == 0 ? "Tudo instalado e em dia ✓" : $"{falta} programa(s) para instalar ou atualizar.");
@@ -162,7 +191,7 @@ namespace CentralDlb
             ocupado = true;
             try
             {
-                var dest = Path.Combine(Locais.Temp, "Central-DLB-nova.exe");
+                var dest = Path.Combine(Locais.Temp, "Lumen-Central-nova.exe");
                 await Rede.Baixar(url, dest, pc => Status($"Baixando a Central nova… {pc}%", pc));
                 Process.Start(new ProcessStartInfo(dest, "--atualizar " + Process.GetCurrentProcess().Id) { UseShellExecute = true });
                 Close();
@@ -184,7 +213,7 @@ namespace CentralDlb
 
         Label Titulo(string t)
         {
-            var l = Tema.Rotulo(t, 12.5f, Tema.Texto, FontStyle.Bold);
+            var l = Tema.Secao(t);
             l.Margin = new Padding(0, Tema.D(6), 0, Tema.D(8));
             return l;
         }
@@ -199,10 +228,10 @@ namespace CentralDlb
             fim.Corpo.Controls.Add(Quebra(falta.Count == 0 ? "Está tudo instalado e na versão mais nova." :
                 "Faltando: " + string.Join(", ", falta.Select(p => p.Nome + (p.Instalado ? " (atualizar)" : ""))), 10.5f));
             var l = Linha();
-            var tudo = Tema.Botao("⬇  Instalar o que falta", true); tudo.Enabled = falta.Count > 0;
+            var tudo = Tema.Botao("Instalar o que falta", true); tudo.Enabled = falta.Count > 0;
             tudo.Click += async (s, e) => { foreach (var p in falta) if (!await InstalarUm(p)) break; };
-            var de = Tema.Botao("↻  Verificar de novo"); de.Click += async (s, e) => { if (!ocupado) await Verificar(); };
-            var site = Tema.Botao("🌐  Site e app do celular"); site.Click += (s, e) => Sistema.Abrir(Locais.Site);
+            var de = Tema.Botao("Verificar de novo"); de.Click += async (s, e) => { if (!ocupado) await Verificar(); };
+            var site = Tema.Botao("Site e app do celular"); site.Click += (s, e) => Sistema.Abrir(Locais.Site);
             l.Controls.AddRange(new Control[] { tudo, de, site });
             fim.Corpo.Controls.Add(l);
             lista.Controls.Add(fim);
@@ -210,23 +239,24 @@ namespace CentralDlb
 
         Cartao CartaoPrograma(Programa p)
         {
-            var k = new Cartao { Faixa = p.Cor };
+            var k = new Cartao { Faixa = !p.Instalado || p.TemAtualizacao ? Tema.Branco : (Color?)null };
             var cab = Linha(); cab.Margin = Padding.Empty;
-            var nome = Tema.Rotulo(p.Nome, 14, Tema.Texto, FontStyle.Bold);
+            var nome = Tema.Rotulo(p.Nome, 13.5f, Tema.Texto, FontStyle.Bold);
             cab.Controls.Add(nome);
             string chip; Color corChip;
             if (!p.Instalado) { chip = "não instalado"; corChip = Tema.Apagado; }
-            else if (p.TemAtualizacao) { chip = "atualização disponível"; corChip = Tema.Laranja; }
+            else if (p.TemAtualizacao) { chip = "atualização disponível"; corChip = Tema.Branco; }
             else if (p.VersaoNova == null) { chip = "instalado"; corChip = Tema.Verde; }
             else { chip = "em dia ✓"; corChip = Tema.Verde; }
-            var c = Tema.Rotulo(chip, 9, corChip, FontStyle.Bold); c.Margin = new Padding(Tema.D(6), Tema.D(7), 0, 0);
+            var c = Tema.Rotulo(chip.ToUpperInvariant(), 7.5f, corChip, FontStyle.Bold); c.Margin = new Padding(Tema.D(8), Tema.D(8), 0, 0);
             cab.Controls.Add(c);
             k.Corpo.Controls.Add(cab);
             k.Corpo.Controls.Add(Quebra(p.Descricao, 10, Tema.Apagado));
 
             var info = new List<string>();
             if (p.Instalado && p.VersaoInstalada != null) info.Add("Instalada: " + Versao.Bonita(p.VersaoInstalada));
-            if (p.PastaAntiga) info.Add("Rodando da pasta Downloads (cópia de teste). Instale para receber atualizações.");
+            if (p.PastaAntiga) info.Add(p.Id == "baixadorpc" ? "Ainda é o DLB Baixador PC: atualize para virar Lumen Baixador (a pasta dos vídeos continua a mesma)."
+                                                              : "Rodando da pasta Downloads (cópia de teste). Instale para receber atualizações.");
             if (p.VersaoNova != null) info.Add("Mais nova: " + Versao.Bonita(p.VersaoNova));
             else if (p.ErroVerificar != null) info.Add(p.ErroVerificar);
             else if (p.Id == "sistema" || p.Id == "legendas" || p.Id == "baixador" || p.Id == "baixadorpc") info.Add("Ainda não publicado no site.");
@@ -236,14 +266,14 @@ namespace CentralDlb
             var l = Linha(); l.Margin = new Padding(0, Tema.D(8), 0, 0);
             if (!p.Instalado || p.TemAtualizacao)
             {
-                var b = Tema.Botao(p.Instalado ? "⬆  Atualizar" : "⬇  Instalar", true);
+                var b = Tema.Botao(p.Instalado ? "Atualizar" : "Instalar", true);
                 b.Enabled = p.UrlInstalador != null && (p.VersaoNova != null || (p.Id != "sistema" && p.Id != "legendas" && p.Id != "baixador" && p.Id != "baixadorpc"));
                 b.Click += async (s, e) => await InstalarUm(p);
                 l.Controls.Add(b);
             }
             if (p.Instalado)
             {
-                var a = Tema.Botao("▶  Abrir"); a.Click += (s, e) => Sistema.Abrir(p.ExeInstalado);
+                var a = Tema.Botao("Abrir"); a.Click += (s, e) => Sistema.Abrir(p.ExeInstalado);
                 l.Controls.Add(a);
             }
             k.Corpo.Controls.Add(l);
@@ -255,7 +285,7 @@ namespace CentralDlb
             if (ocupado) return false;
             if (p.Id != "sistema" && Sistema.Aberto(p.Processo))
             {
-                if (MessageBox.Show($"O {p.Nome} está aberto. Ele será fechado para instalar a versão nova.\n\nContinuar?", "Central DLB",
+                if (MessageBox.Show($"O {p.Nome} está aberto. Ele será fechado para instalar a versão nova.\n\nContinuar?", "Lumen Central",
                         MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return false;
             }
             ocupado = true;
@@ -265,18 +295,18 @@ namespace CentralDlb
                 await p.Instalar((t, pc) => Status(t, pc));
                 await p.Checar();
                 Status($"✓ {p.Nome} instalado.");
-                if (antiga)
-                    MessageBox.Show("DLB Sistema instalado no lugar certo, com atalho na Área de Trabalho.\n\n" +
-                        "Se ele estava configurado para \"Iniciar com o Windows\", abra o DLB Sistema › Ajustes e ligue essa opção de novo " +
+                if (antiga && p.Id == "sistema")
+                    MessageBox.Show("Lumen Sistema instalado no lugar certo, com atalho na Área de Trabalho.\n\n" +
+                        "Se ele estava configurado para \"Iniciar com o Windows\", abra o Lumen Sistema › Ajustes e ligue essa opção de novo " +
                         "(para apontar para o lugar novo).\n\nA pasta antiga em Downloads\\dlb-sistema pode continuar onde está (é o código do programa).",
-                        "Central DLB", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        "Lumen Central", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return true;
             }
             catch (Exception e)
             {
                 Log.Info("instalar " + p.Nome + ": " + e);
                 Status("Não deu certo: " + e.Message);
-                MessageBox.Show($"Não consegui instalar o {p.Nome}.\n\n{e.Message}", "Central DLB", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Não consegui instalar o {p.Nome}.\n\n{e.Message}", "Lumen Central", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
             finally
@@ -294,7 +324,7 @@ namespace CentralDlb
             DateTime.TryParse(cfg.UltimoBackup, out var ult);
             var nunca = string.IsNullOrEmpty(cfg.UltimoBackup);
             var velho = !nunca && (DateTime.Now - ult).TotalDays >= 3;
-            k.Faixa = nunca || velho ? Tema.Laranja : Tema.Verde;
+            k.Faixa = nunca || velho ? Tema.Laranja : (Color?)null;
             k.Corpo.Controls.Add(Quebra(nunca ? "Nenhum backup feito ainda" : "Último backup: " + Sistema.Quando(ult), 14, nunca || velho ? Tema.Laranja : Tema.Verde, FontStyle.Bold));
             if (!string.IsNullOrEmpty(cfg.UltimoErro)) k.Corpo.Controls.Add(Quebra("⚠ " + cfg.UltimoErro, 9.5f, Tema.Vermelho));
             k.Corpo.Controls.Add(Quebra(cfg.Destinos.Count == 0
@@ -314,12 +344,12 @@ namespace CentralDlb
             };
             k.Corpo.Controls.Add(auto);
             var l = Linha(); l.Margin = new Padding(0, Tema.D(8), 0, 0);
-            var agora = Tema.Botao("💾  Fazer backup agora", true); agora.Enabled = cfg.Destinos.Count > 0;
+            var agora = Tema.Botao("Fazer backup agora", true); agora.Enabled = cfg.Destinos.Count > 0;
             agora.Click += async (s, e) => await FazerBackup();
-            var abrir = Tema.Botao("📂  Abrir pasta do backup");
+            var abrir = Tema.Botao("Abrir pasta do backup");
             abrir.Enabled = cfg.Destinos.Any(d => Backup.Raiz(d) != null);
             abrir.Click += (s, e) => { var r = cfg.Destinos.Select(Backup.Raiz).FirstOrDefault(x => x != null && Directory.Exists(x)); if (r != null) Sistema.Abrir(r); else Status("A pasta ainda não existe: faça o primeiro backup."); };
-            var rest = Tema.Botao("↩  Restaurar de um backup…"); rest.Click += (s, e) => Restaurar();
+            var rest = Tema.Botao("Restaurar de um backup…"); rest.Click += (s, e) => Restaurar();
             l.Controls.AddRange(new Control[] { agora, abrir, rest });
             k.Corpo.Controls.Add(l);
             lista.Controls.Add(k);
@@ -332,7 +362,7 @@ namespace CentralDlb
             {
                 var raiz = Backup.Raiz(d);
                 var linha = Linha(); linha.Margin = new Padding(0, 0, 0, Tema.D(6));
-                var nome = Tema.Rotulo((d.Tipo == "drive" ? "☁  " : "💾  ") + d.Nome, 11, Tema.Texto, FontStyle.Bold);
+                var nome = Tema.Rotulo((d.Tipo == "drive" ? "Google Drive · " : "") + d.Nome, 11, Tema.Texto, FontStyle.Bold);
                 nome.Margin = new Padding(0, Tema.D(5), Tema.D(10), 0);
                 linha.Controls.Add(nome);
                 string est = raiz == null ? (d.Tipo == "drive" ? "Google Drive não encontrado neste PC" : "desligado agora — recebe o backup quando for ligado")
@@ -344,7 +374,7 @@ namespace CentralDlb
                 var rm = Tema.Botao("Remover"); rm.Font = Tema.Fonte(8.5f); rm.Padding = new Padding(Tema.D(6), Tema.D(1), Tema.D(6), Tema.D(1));
                 rm.Click += (s, e) =>
                 {
-                    if (MessageBox.Show($"Parar de guardar backup em \"{d.Nome}\"?\n(Os backups que já estão lá não são apagados.)", "Central DLB", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    if (MessageBox.Show($"Parar de guardar backup em \"{d.Nome}\"?\n(Os backups que já estão lá não são apagados.)", "Lumen Central", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                     cfg.Destinos.Remove(d); cfg.Salvar(); Montar();
                 };
                 linha.Controls.Add(rm);
@@ -353,11 +383,11 @@ namespace CentralDlb
             var l2 = Linha(); l2.Margin = new Padding(0, Tema.D(6), 0, 0);
             if (!cfg.Destinos.Any(d => d.Tipo == "drive"))
             {
-                var gd = Tema.Botao("☁  + Google Drive", cfg.Destinos.Count == 0);
+                var gd = Tema.Botao("+ Google Drive", cfg.Destinos.Count == 0);
                 gd.Click += (s, e) => AdicionarDrive();
                 l2.Controls.Add(gd);
             }
-            var pd = Tema.Botao("🔌  + Pendrive ou HD externo");
+            var pd = Tema.Botao("+ Pendrive ou HD externo");
             pd.Click += (s, e) => AdicionarPasta();
             l2.Controls.Add(pd);
             w.Corpo.Controls.Add(l2);
@@ -407,14 +437,14 @@ namespace CentralDlb
                 var msg = Backup.GoogleDriveInstalado
                     ? "O Google Drive está instalado, mas ainda não achei a pasta \"Meu Drive\".\n\nAbra o Google Drive (ícone perto do relógio), entre com a sua conta Google e clique de novo aqui."
                     : "Para guardar na nuvem, instale o \"Google Drive para computador\" (grátis, 15 GB) e entre com a sua conta Google.\n\nAbrir a página de download agora?";
-                if (Backup.GoogleDriveInstalado) MessageBox.Show(msg, "Central DLB", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                else if (MessageBox.Show(msg, "Central DLB", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                if (Backup.GoogleDriveInstalado) MessageBox.Show(msg, "Lumen Central", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                else if (MessageBox.Show(msg, "Lumen Central", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                     Sistema.Abrir("https://www.google.com/intl/pt-BR/drive/download/");
                 return;
             }
             cfg.Destinos.Add(new Destino { Tipo = "drive" });
             cfg.Salvar();
-            Status("Google Drive adicionado: " + Path.Combine(g, "Backup DLB"));
+            Status("Google Drive adicionado: " + Path.Combine(g, "Backup Lumen"));
             Montar();
         }
 
@@ -430,7 +460,7 @@ namespace CentralDlb
                     var di = new DriveInfo(raizDisco);
                     if (di.DriveType == DriveType.Fixed && string.Equals(raizDisco, Path.GetPathRoot(Locais.Usuario), StringComparison.OrdinalIgnoreCase)
                         && MessageBox.Show("Essa pasta fica no mesmo disco do Windows. Se o PC estragar, o backup vai junto.\n\nUsar assim mesmo?",
-                               "Central DLB", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                               "Lumen Central", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
                 }
                 catch { }
                 if (cfg.Destinos.Any(d => string.Equals(d.Caminho, p, StringComparison.OrdinalIgnoreCase))) return;
@@ -476,25 +506,25 @@ namespace CentralDlb
                 var abertos = Backup.ProcessosQuePrecisamFechar.Where(Sistema.Aberto).ToList();
                 if (abertos.Count > 0)
                 {
-                    MessageBox.Show("Feche estes programas antes de restaurar: " + string.Join(", ", abertos.Select(x => x == "DLBSistema" ? "DLB Sistema" : x)) +
-                        "\n(o DLB Sistema fecha pelo ícone perto do relógio › Sair).", "Central DLB", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Feche estes programas antes de restaurar: " + string.Join(", ", abertos.Select(x => x == "DLBSistema" ? "Lumen Sistema" : x)) +
+                        "\n(o Lumen Sistema fecha pelo ícone perto do relógio › Sair).", "Lumen Central", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 if (MessageBox.Show("Voltar os dados deste backup?\n\n" + Path.GetFileName(dlg.FileName) +
                         "\n\nNada é apagado: o que existe hoje fica guardado com o nome terminado em \".antes-\" + data.",
-                        "Central DLB", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                        "Lumen Central", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 try
                 {
                     var n = Backup.Restaurar(dlg.FileName, t => Status(t, -1));
                     Status($"✓ {n} arquivos restaurados.");
-                    MessageBox.Show($"Pronto: {n} arquivos voltaram para o lugar.\n\nAbra o DLB e o DLB Criativo e confira. Se algo não aparecer, " +
-                        "use a opção de restaurar dentro do próprio programa com os arquivos da pasta \"backup-automatico\".", "Central DLB");
+                    MessageBox.Show($"Pronto: {n} arquivos voltaram para o lugar.\n\nAbra o Lumen Studio e o Lumen Criativo e confira. Se algo não aparecer, " +
+                        "use a opção de restaurar dentro do próprio programa com os arquivos da pasta \"backup-automatico\".", "Lumen Central");
                 }
                 catch (Exception e)
                 {
                     Log.Info("restaurar: " + e);
                     Status("Não deu para restaurar: " + e.Message);
-                    MessageBox.Show("Não deu para restaurar:\n" + e.Message, "Central DLB", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Não deu para restaurar:\n" + e.Message, "Lumen Central", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }

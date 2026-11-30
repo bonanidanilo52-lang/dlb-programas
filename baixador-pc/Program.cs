@@ -27,14 +27,14 @@ namespace BaixadorPc
         }
     }
 
-    /// <summary>Cores e desenho (mesma paleta da Central DLB).</summary>
+    /// <summary>Visual Lumen (o mesmo da Lumen Central e do Lumen Import): preto e branco; o selecionado e a ação principal ficam brancos.</summary>
     static class Cor
     {
-        public static readonly Color Fundo = Color.FromArgb(0x17, 0x17, 0x19), Cartao = Color.FromArgb(0x22, 0x22, 0x26),
-            Cartao2 = Color.FromArgb(0x2B, 0x2B, 0x30), Borda = Color.FromArgb(0x33, 0x33, 0x38),
-            Texto = Color.FromArgb(0xEC, 0xEB, 0xE7), Apagado = Color.FromArgb(0x9A, 0x9A, 0xA0),
-            Azul = Color.FromArgb(0x3B, 0x8B, 0xEB), Laranja = Color.FromArgb(0xF9, 0x7A, 0x1F),
-            Verde = Color.FromArgb(0x3E, 0xCF, 0x9A), Vermelho = Color.FromArgb(0xFF, 0x6B, 0x6B);
+        public static readonly Color Fundo = Color.FromArgb(0x0C, 0x0D, 0x0F), Cartao = Color.FromArgb(0x15, 0x16, 0x19),
+            Cartao2 = Color.FromArgb(0x1D, 0x1E, 0x22), Borda = Color.FromArgb(0x2E, 0x2F, 0x34),
+            Texto = Color.FromArgb(0xF2, 0xF2, 0xF3), Apagado = Color.FromArgb(0x8B, 0x8D, 0x93),
+            Branco = Color.White, Azul = Color.White, Laranja = Color.FromArgb(0xF0, 0xC6, 0x74),
+            Verde = Color.FromArgb(0x9F, 0xE0, 0xB5), Vermelho = Color.FromArgb(0xF0, 0x8C, 0x8C);
 
         public static GraphicsPath Redondo(RectangleF r, float raio)
         {
@@ -69,7 +69,7 @@ namespace BaixadorPc
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             var f = Selecionado ? Cor.Azul : Fundo;
             if (!Enabled) f = Color.FromArgb(120, f);
-            else if (apertado) f = Cor.Clarear(f, -15); else if (sobre) f = Cor.Clarear(f, 18);
+            else if (apertado) f = Cor.Clarear(f, -15); else if (sobre) f = Cor.Clarear(f, f.GetBrightness() > 0.6f ? -18 : 14);
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             using (var p = Cor.Redondo(r, Raio * DeviceDpi / 96f))
             {
@@ -77,7 +77,7 @@ namespace BaixadorPc
                 var borda = Selecionado ? Color.Empty : Contorno;
                 if (borda != Color.Empty) using (var pen = new Pen(borda)) g.DrawPath(pen, p);
             }
-            var cor = Enabled ? (Selecionado ? Color.White : Frente) : Cor.Apagado;
+            var cor = Enabled ? (Selecionado ? Color.Black : Frente) : Cor.Apagado;
             TextRenderer.DrawText(g, Text, Font, ClientRectangle, cor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
     }
@@ -110,11 +110,22 @@ namespace BaixadorPc
     class Janela : Form
     {
         static readonly string Docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        static readonly string Bin = Path.Combine(Docs, "DLB Baixador PC", "bin");
+        static readonly string Pasta = PastaDados();
+        static readonly string Bin = Path.Combine(Pasta, "bin");
         static readonly string BinPremiere = Path.Combine(Docs, "DLB Baixador", "bin"); // o plugin do Premiere já pode ter ffmpeg/Deno
         static readonly string YtdlpPasta = Path.Combine(Bin, "yt-dlp");
         static readonly string Ytdlp = Path.Combine(YtdlpPasta, "yt-dlp.exe"); // versão "pasta": abre ~1 s mais rápido que o .exe único
-        static readonly string Config = Path.Combine(Docs, "DLB Baixador PC", "pasta.txt");
+        static readonly string Config = Path.Combine(Pasta, "pasta.txt");
+
+        /// <summary>Documentos\Lumen Baixador. Na 1ª vez, a pasta antiga "DLB Baixador PC" (motor já baixado e a pasta escolhida) é renomeada.</summary>
+        static string PastaDados()
+        {
+            var nova = Path.Combine(Docs, "Lumen Baixador");
+            var velha = Path.Combine(Docs, "DLB Baixador PC");
+            if (!Directory.Exists(nova) && Directory.Exists(velha))
+                try { Directory.Move(velha, nova); } catch { return velha; }
+            return nova;
+        }
 
         readonly TextBox link = new TextBox();
         readonly Botao colar = new Botao("Colar"), baixar = new Botao("Baixar"), trocarPasta = new Botao("Alterar"),
@@ -134,7 +145,7 @@ namespace BaixadorPc
 
         public Janela()
         {
-            Text = "DLB Baixador PC";
+            Text = "Lumen Baixador";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             BackColor = Cor.Fundo; ForeColor = Cor.Texto;
             Font = new Font("Segoe UI", 10f);
@@ -148,7 +159,7 @@ namespace BaixadorPc
             var logo = new PictureBox { Location = new Point(28, 24), Size = new Size(36, 36), SizeMode = PictureBoxSizeMode.Zoom };
             try { logo.Image = Icon.ExtractAssociatedIcon(Application.ExecutablePath).ToBitmap(); } catch { }
             Controls.Add(logo);
-            Controls.Add(Rotulo("DLB Baixador PC", 76, 20, 15f, Cor.Texto, FontStyle.Bold));
+            Controls.Add(Rotulo("LUMEN BAIXADOR", 76, 22, 13f, Cor.Texto, FontStyle.Bold));
             Controls.Add(Rotulo("Cole o link e baixe o vídeo ou só o áudio", 77, 46, 9.5f, Cor.Apagado));
 
             // ---- link ----
@@ -197,7 +208,7 @@ namespace BaixadorPc
 
             // ---- botão principal ----
             baixar.Location = new Point(28, 322); baixar.Size = new Size(564, 50); baixar.Raio = 10;
-            baixar.Fundo = Cor.Azul; baixar.Frente = Color.White; baixar.Font = new Font("Segoe UI Semibold", 12f);
+            baixar.Fundo = Cor.Branco; baixar.Frente = Color.Black; baixar.Font = new Font("Segoe UI Semibold", 12f);
             baixar.Click += async (s, e) => { if (baixando) Cancelar(); else await Baixar(); };
             Controls.Add(baixar);
 
@@ -244,7 +255,9 @@ namespace BaixadorPc
         string LerPasta()
         {
             try { if (File.Exists(Config)) { var p = File.ReadAllText(Config).Trim(); if (p != "") return p; } } catch { }
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "DLB Baixador");
+            var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            var antiga = Path.Combine(videos, "DLB Baixador"); // quem já usava continua salvando no mesmo lugar
+            return Directory.Exists(antiga) ? antiga : Path.Combine(videos, "Lumen Baixador");
         }
         void DefinirPasta(string p) { pasta = p; pastaTxt.Text = "📁  " + p; }
 
@@ -255,7 +268,7 @@ namespace BaixadorPc
         {
             baixando = sim;
             baixar.Text = sim ? "Cancelar" : "Baixar";
-            baixar.Fundo = sim ? Cor.Cartao2 : Cor.Azul; baixar.Frente = sim ? Cor.Vermelho : Color.White;
+            baixar.Fundo = sim ? Cor.Cartao2 : Cor.Branco; baixar.Frente = sim ? Cor.Vermelho : Color.Black;
             baixar.Contorno = sim ? Cor.Vermelho : Color.Empty; baixar.Invalidate();
             foreach (var b in formatos) b.Enabled = !sim;
             colar.Enabled = trocarPasta.Enabled = atualizar.Enabled = !sim; link.ReadOnly = sim;
@@ -319,7 +332,7 @@ namespace BaixadorPc
             titulo.Text = "Preparando o programa (só na primeira vez)";
             using (var h = new HttpClient { Timeout = TimeSpan.FromMinutes(30) })
             {
-                h.DefaultRequestHeaders.UserAgent.ParseAdd("DLB-Baixador-PC");
+                h.DefaultRequestHeaders.UserAgent.ParseAdd("Lumen-Baixador");
                 using (var r = await h.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
                 {
                     r.EnsureSuccessStatusCode();

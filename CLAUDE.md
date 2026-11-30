@@ -1,4 +1,7 @@
-# Programas DLB — Central DLB + site de downloads (pt-BR)
+# Programas Lumen (antes "Programas DLB") — Lumen Central + site de downloads (pt-BR)
+
+> **30/11/2026 — mudança para Lumen** (branch `lumen/central-baixador`): Central DLB → **Lumen Central** (Programs\Lumen Central\Lumen Central.exe, %APPDATA%\Lumen Central, tarefa "Lumen Central - Backup", chave Uninstall\LumenCentral; na 1ª instalação copia a config de %APPDATA%\Central DLB e tira atalhos/tarefa/registro antigos). DLB Baixador PC → **Lumen Baixador** (LumenBaixador.exe em Programs\Lumen Baixador; Documentos\DLB Baixador PC é renomeada para Documentos\Lumen Baixador; o .zip leva também uma cópia DLBBaixadorPC.exe para a Central antiga conseguir instalar). Pasta de backup nos destinos: "Backup DLB" → **"Backup Lumen"** (renomeada sozinha). Visual Lumen (Tema.cs: preto e branco, cartões com borda fina, principal em branco, faixa de números). Os outros programas aparecem com nome Lumen na Central, mas ainda não foram migrados (pastas/processos continuam os antigos). Repositório e site (dlb-programas.netlify.app) mantêm o endereço por enquanto.
+> Ordem para publicar: 1) `publicar-baixador-pc.ps1`, 2) `publicar-central.ps1`. Backup completo de antes da mudança: D:\Backup DLB\Completo 2026-11-30.
 
 Dono: Danilo Bonani (não é programador: explicar em linguagem simples, tudo em português).
 Criado em 13/11/2026.

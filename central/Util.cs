@@ -24,10 +24,10 @@ namespace CentralDlb
         public static string Usuario => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         public static string Downloads => Path.Combine(Usuario, "Downloads");
 
-        public static string PastaInstalada => Path.Combine(Local, "Programs", "Central DLB");
-        public static string ExeInstalado => Path.Combine(PastaInstalada, "Central DLB.exe");
-        public static string Dados => Path.Combine(Roaming, "Central DLB");
-        public static string Temp => Path.Combine(Path.GetTempPath(), "Central DLB");
+        public static string PastaInstalada => Path.Combine(Local, "Programs", "Lumen Central");
+        public static string ExeInstalado => Path.Combine(PastaInstalada, "Lumen Central.exe");
+        public static string Dados => Path.Combine(Roaming, "Lumen Central");
+        public static string Temp => Path.Combine(Path.GetTempPath(), "Lumen Central");
     }
 
     static class Log
@@ -60,7 +60,7 @@ namespace CentralDlb
                 {
                     ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; // + TLS 1.3
                     cli = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromMinutes(30) };
-                    cli.DefaultRequestHeaders.UserAgent.ParseAdd("CentralDLB/1.0");
+                    cli.DefaultRequestHeaders.UserAgent.ParseAdd("LumenCentral/1.0");
                 }
                 return cli;
             }

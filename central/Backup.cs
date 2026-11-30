@@ -99,12 +99,12 @@ namespace CentralDlb
             var doc = Locais.Documentos; var ap = Locais.Roaming;
             return new List<FonteDados>
             {
-                new FonteDados { Prefixo = "DLB/backup-automatico", Origem = Path.Combine(doc, "Studio-Backup"), Descricao = "DLB — backups automáticos (clientes, trabalhos, financeiro)" },
-                new FonteDados { Prefixo = "DLB/dados-do-programa", Origem = Path.Combine(ap, "studio"), SoSubpastas = new[] { "Local Storage", "IndexedDB" }, Descricao = "DLB — dados guardados dentro do programa" },
-                new FonteDados { Prefixo = "DLB Criativo/backup-automatico", Origem = Path.Combine(doc, "DLB-Criativo-Backup"), Descricao = "DLB Criativo — backups automáticos (quadros e imagens)" },
-                new FonteDados { Prefixo = "DLB Criativo/dados-do-programa", Origem = Path.Combine(ap, "dlb-criativo"), SoSubpastas = new[] { "Local Storage", "IndexedDB" }, Descricao = "DLB Criativo — dados guardados dentro do programa" },
-                new FonteDados { Prefixo = "DLB Sistema", Origem = Path.Combine(ap, "DLB Sistema"), Descricao = "DLB Sistema — ajustes, uso do PC e partidas" },
-                new FonteDados { Prefixo = "DLB Legendas/dados.json", Origem = Path.Combine(doc, "DLB Legendas", "dados.json"), Arquivo = true, Descricao = "DLB Legendas — seus modelos, correções aprendidas e ajustes" },
+                new FonteDados { Prefixo = "DLB/backup-automatico", Origem = Path.Combine(doc, "Studio-Backup"), Descricao = "Lumen Studio — backups automáticos (clientes, trabalhos, financeiro)" },
+                new FonteDados { Prefixo = "DLB/dados-do-programa", Origem = Path.Combine(ap, "studio"), SoSubpastas = new[] { "Local Storage", "IndexedDB" }, Descricao = "Lumen Studio — dados guardados dentro do programa" },
+                new FonteDados { Prefixo = "DLB Criativo/backup-automatico", Origem = Path.Combine(doc, "DLB-Criativo-Backup"), Descricao = "Lumen Criativo — backups automáticos (quadros e imagens)" },
+                new FonteDados { Prefixo = "DLB Criativo/dados-do-programa", Origem = Path.Combine(ap, "dlb-criativo"), SoSubpastas = new[] { "Local Storage", "IndexedDB" }, Descricao = "Lumen Criativo — dados guardados dentro do programa" },
+                new FonteDados { Prefixo = "DLB Sistema", Origem = Path.Combine(ap, "DLB Sistema"), Descricao = "Lumen Sistema — ajustes, uso do PC e partidas" },
+                new FonteDados { Prefixo = "DLB Legendas/dados.json", Origem = Path.Combine(doc, "DLB Legendas", "dados.json"), Arquivo = true, Descricao = "Lumen Legendas — seus modelos, correções aprendidas e ajustes" },
                 new FonteDados { Prefixo = "Plano Instagram/plano-instagram-dlb.json", Origem = Path.Combine(doc, "plano-instagram-dlb.json"), Arquivo = true, Descricao = "Plano do Instagram" },
             };
         }
@@ -142,15 +142,29 @@ namespace CentralDlb
         public static bool GoogleDriveInstalado =>
             Directory.Exists(Path.Combine(Environment.GetEnvironmentVariable("ProgramFiles") ?? @"C:\Program Files", "Google", "Drive File Stream"));
 
-        /// <summary>Pasta "Backup DLB" do destino, ou null se ele não está ligado agora.</summary>
+        /// <summary>"Backup Lumen" dentro do lugar escolhido. Se ainda existir a pasta antiga "Backup DLB",
+        /// ela é renomeada (os backups antigos continuam lá dentro, nada é apagado).</summary>
+        static string PastaBackup(string baseDir)
+        {
+            var nova = Path.Combine(baseDir, "Backup Lumen");
+            var velha = Path.Combine(baseDir, "Backup DLB");
+            if (!Directory.Exists(nova) && Directory.Exists(velha))
+            {
+                try { Directory.Move(velha, nova); Log.Info("Pasta de backup renomeada: " + velha + " -> " + nova); }
+                catch (Exception e) { Log.Info("renomear Backup DLB: " + e.Message); return velha; }
+            }
+            return nova;
+        }
+
+        /// <summary>Pasta "Backup Lumen" do destino, ou null se ele não está ligado agora.</summary>
         public static string Raiz(Destino d)
         {
             if (d.Tipo == "drive")
             {
                 var g = PastaGoogleDrive();
-                return g == null ? null : Path.Combine(g, "Backup DLB");
+                return g == null ? null : PastaBackup(g);
             }
-            if (!string.IsNullOrEmpty(d.Caminho) && Directory.Exists(d.Caminho)) return Path.Combine(d.Caminho, "Backup DLB");
+            if (!string.IsNullOrEmpty(d.Caminho) && Directory.Exists(d.Caminho)) return PastaBackup(d.Caminho);
             // a letra do pendrive mudou? procura pelo nome
             if (!string.IsNullOrEmpty(d.Rotulo))
                 foreach (var dr in DriveInfo.GetDrives())
@@ -160,7 +174,7 @@ namespace CentralDlb
                         if (dr.IsReady && dr.VolumeLabel == d.Rotulo)
                         {
                             var p = Path.Combine(dr.RootDirectory.FullName, d.Relativo ?? "");
-                            if (Directory.Exists(p)) return Path.Combine(p, "Backup DLB");
+                            if (Directory.Exists(p)) return PastaBackup(p);
                         }
                     }
                     catch { }
@@ -232,12 +246,12 @@ namespace CentralDlb
         {
             int n = 0, pulados = 0;
             var leia = new StringBuilder();
-            leia.AppendLine("BACKUP DOS DADOS — Central DLB");
+            leia.AppendLine("BACKUP DOS DADOS — Lumen Central");
             leia.AppendLine("Feito em " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " no PC " + Environment.MachineName);
             leia.AppendLine();
-            leia.AppendLine("Para voltar tudo: abra a Central DLB › Backup › Restaurar de um backup, e escolha este arquivo.");
-            leia.AppendLine("Ou, à mão: o DLB e o DLB Criativo importam os arquivos .json das pastas \"backup-automatico\"");
-            leia.AppendLine("(DLB: Ajustes › Backup › Restaurar; DLB Criativo: ☰ › Abrir backup).");
+            leia.AppendLine("Para voltar tudo: abra a Lumen Central › Backup › Restaurar de um backup, e escolha este arquivo.");
+            leia.AppendLine("Ou, à mão: o Lumen Studio e o Lumen Criativo importam os arquivos .json das pastas \"backup-automatico\"");
+            leia.AppendLine("(Lumen Studio: Ajustes › Backup › Restaurar; Lumen Criativo: ☰ › Abrir backup).");
             leia.AppendLine();
             var mapa = new StringBuilder();
             using (var fs = new FileStream(destino, FileMode.Create))
@@ -256,7 +270,7 @@ namespace CentralDlb
                     if (n > antes) mapa.AppendLine(f.Prefixo + "|" + f.Origem);
                 }
                 var cfg = Path.Combine(Locais.Dados, "config.json");
-                if (File.Exists(cfg)) Adicionar(z, cfg, "Central DLB/config.json");
+                if (File.Exists(cfg)) Adicionar(z, cfg, "Lumen Central/config.json");
                 using (var w = new StreamWriter(z.CreateEntry("LEIA-ME.txt").Open(), new UTF8Encoding(true))) w.Write(leia.ToString());
                 using (var w = new StreamWriter(z.CreateEntry("_mapa.txt").Open(), new UTF8Encoding(false))) w.Write(mapa.ToString());
             }
@@ -378,7 +392,7 @@ namespace CentralDlb
             return res;
         }
 
-        public static readonly string[] ProcessosQuePrecisamFechar = { "DLB", "DLB Criativo", "DLBSistema" };
+        public static readonly string[] ProcessosQuePrecisamFechar = { "DLB", "DLB Criativo", "DLBSistema", "Lumen Studio", "Lumen Criativo", "LumenSistema" };
 
         /// <summary>Volta os dados de um dados-*.zip para os lugares de origem. O que existia antes é guardado com ".antes-…".</summary>
         public static int Restaurar(string zip, Action<string> av)
@@ -387,7 +401,7 @@ namespace CentralDlb
             int n = 0;
             using (var z = ZipFile.OpenRead(zip))
             {
-                var me = z.GetEntry("_mapa.txt") ?? throw new Exception("Este arquivo não é um backup de dados da Central DLB.");
+                var me = z.GetEntry("_mapa.txt") ?? throw new Exception("Este arquivo não é um backup de dados da Lumen Central.");
                 string mapa;
                 using (var r = new StreamReader(me.Open())) mapa = r.ReadToEnd();
                 foreach (var linha in mapa.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
