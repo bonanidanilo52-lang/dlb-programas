@@ -256,6 +256,7 @@ namespace CentralDlb
             var info = new List<string>();
             if (p.Instalado && p.VersaoInstalada != null) info.Add("Instalada: " + Versao.Bonita(p.VersaoInstalada));
             if (p.PastaAntiga) info.Add(p.Id == "baixadorpc" ? "Ainda é o DLB Baixador PC: atualize para virar Lumen Baixador (a pasta dos vídeos continua a mesma)."
+                                        : p.Id == "sistema" && p.ExeInstalado != null && p.ExeInstalado.StartsWith(Catalogo.SistemaPastaAntiga, StringComparison.OrdinalIgnoreCase) ? "Ainda é o DLB Sistema: atualize para virar Lumen Sistema (os ajustes vêm junto)."
                                                               : "Rodando da pasta Downloads (cópia de teste). Instale para receber atualizações.");
             if (p.VersaoNova != null) info.Add("Mais nova: " + Versao.Bonita(p.VersaoNova));
             else if (p.ErroVerificar != null) info.Add(p.ErroVerificar);
@@ -283,7 +284,7 @@ namespace CentralDlb
         async Task<bool> InstalarUm(Programa p)
         {
             if (ocupado) return false;
-            if (p.Id != "sistema" && Sistema.Aberto(p.Processo))
+            if (p.Id != "sistema" && (Sistema.Aberto(p.Processo) || (p.ProcessoAntigo != null && Sistema.Aberto(p.ProcessoAntigo))))
             {
                 if (MessageBox.Show($"O {p.Nome} está aberto. Ele será fechado para instalar a versão nova.\n\nContinuar?", "Lumen Central",
                         MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return false;

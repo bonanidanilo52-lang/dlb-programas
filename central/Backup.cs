@@ -31,6 +31,7 @@ namespace CentralDlb
         public bool CodigoPadraoFeito { get; set; }
         public bool CodigoLegendasFeito { get; set; }
         public bool CodigoBaixadorFeito { get; set; }
+        public bool CodigoLumenFeito { get; set; }
 
         static string Arq => Path.Combine(Locais.Dados, "config.json");
 
@@ -68,6 +69,15 @@ namespace CentralDlb
                 if (Directory.Exists(p) && !c.Codigo.Contains(p, StringComparer.OrdinalIgnoreCase)) c.Codigo.Add(p);
                 c.CodigoBaixadorFeito = true;
             }
+            if (!c.CodigoLumenFeito)
+            {
+                // programas Lumen (30/11/2026): o código mudou para Documentos\Lumen. O do Lumen Sistema só existe aqui.
+                var lumen = Path.Combine(Locais.Documentos, "Lumen");
+                foreach (var p in new[] { Path.Combine(lumen, "studio"), Path.Combine(lumen, "dlb-criativo"), Path.Combine(lumen, "lumen-sistema"),
+                                          Path.Combine(lumen, "lumen-legendas"), Path.Combine(lumen, "lumen-baixador-premiere"), Path.Combine(Locais.Documentos, "Lumen Import") })
+                    if (Directory.Exists(p) && !c.Codigo.Contains(p, StringComparer.OrdinalIgnoreCase)) c.Codigo.Add(p);
+                c.CodigoLumenFeito = true;
+            }
             return c;
         }
 
@@ -103,7 +113,8 @@ namespace CentralDlb
                 new FonteDados { Prefixo = "DLB/dados-do-programa", Origem = Path.Combine(ap, "studio"), SoSubpastas = new[] { "Local Storage", "IndexedDB" }, Descricao = "Lumen Studio — dados guardados dentro do programa" },
                 new FonteDados { Prefixo = "DLB Criativo/backup-automatico", Origem = Path.Combine(doc, "DLB-Criativo-Backup"), Descricao = "Lumen Criativo — backups automáticos (quadros e imagens)" },
                 new FonteDados { Prefixo = "DLB Criativo/dados-do-programa", Origem = Path.Combine(ap, "dlb-criativo"), SoSubpastas = new[] { "Local Storage", "IndexedDB" }, Descricao = "Lumen Criativo — dados guardados dentro do programa" },
-                new FonteDados { Prefixo = "DLB Sistema", Origem = Path.Combine(ap, "DLB Sistema"), Descricao = "Lumen Sistema — ajustes, uso do PC e partidas" },
+                new FonteDados { Prefixo = "Lumen Sistema", Origem = Path.Combine(ap, "Lumen Sistema"), Descricao = "Lumen Sistema — ajustes, uso do PC e partidas" },
+                new FonteDados { Prefixo = "DLB Sistema", Origem = Path.Combine(ap, "DLB Sistema"), Descricao = "Lumen Sistema (pasta antiga, de antes da mudança)" },
                 new FonteDados { Prefixo = "DLB Legendas/dados.json", Origem = Path.Combine(doc, "DLB Legendas", "dados.json"), Arquivo = true, Descricao = "Lumen Legendas — seus modelos, correções aprendidas e ajustes" },
                 new FonteDados { Prefixo = "Plano Instagram/plano-instagram-dlb.json", Origem = Path.Combine(doc, "plano-instagram-dlb.json"), Arquivo = true, Descricao = "Plano do Instagram" },
             };
@@ -111,7 +122,7 @@ namespace CentralDlb
 
         // pastas que nunca entram no backup de código (são geradas sozinhas e pesam muito)
         static readonly HashSet<string> Ignorar = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        { "node_modules", "bin", "obj", "dist", "out", ".gradle", "build", ".git", ".vs", ".idea", "DLB Sistema", "Cache", "Code Cache", "GPUCache" };
+        { "node_modules", "bin", "obj", "dist", "out", ".gradle", "build", ".git", ".vs", ".idea", "DLB Sistema", "Lumen Sistema", "Cache", "Code Cache", "GPUCache" };
         const long MaxArquivoCodigo = 60L * 1024 * 1024;
 
         /// <summary>Acha a pasta "Meu Drive" do Google Drive para computador.</summary>

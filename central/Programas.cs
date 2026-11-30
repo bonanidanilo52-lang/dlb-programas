@@ -10,7 +10,7 @@ namespace CentralDlb
     /// <summary>Um dos programas que a Central instala.</summary>
     class Programa
     {
-        public string Id, Nome, Descricao, Processo;
+        public string Id, Nome, Descricao, Processo, ProcessoAntigo;   // ProcessoAntigo: nome de antes de virar Lumen
         public System.Drawing.Color Cor;
 
         // situação (preenchida por Verificar)
@@ -54,7 +54,7 @@ namespace CentralDlb
         {
             var dlb = new Programa
             {
-                Id = "dlb", Nome = "Lumen Studio", Processo = "DLB",
+                Id = "dlb", Nome = "Lumen Studio", Processo = "Lumen Studio", ProcessoAntigo = "DLB",
                 Descricao = "Gestão da empresa: clientes, trabalhos, agenda, financeiro, orçamentos, relatórios e Instagram.",
                 Cor = Tema.Laranja,
             };
@@ -69,7 +69,7 @@ namespace CentralDlb
 
             var cri = new Programa
             {
-                Id = "criativo", Nome = "Lumen Criativo", Processo = "DLB Criativo",
+                Id = "criativo", Nome = "Lumen Criativo", Processo = "Lumen Criativo", ProcessoAntigo = "DLB Criativo",
                 Descricao = "Quadros de ideias, roteiros e storyboard (estilo Milanote).",
                 Cor = Tema.Azul,
             };
@@ -84,13 +84,14 @@ namespace CentralDlb
 
             var sis = new Programa
             {
-                Id = "sistema", Nome = "Lumen Sistema", Processo = "DLBSistema",
+                Id = "sistema", Nome = "Lumen Sistema", Processo = "LumenSistema", ProcessoAntigo = "DLBSistema",
                 Descricao = "Monitor do PC: temperatura, FPS no jogo, Modo Jogo, Modo Render e manutenção.",
                 Cor = Tema.Creme,
             };
             sis.Checar = () =>
             {
-                var exe = Path.Combine(SistemaPasta, "DLBSistema.exe");
+                var exe = Path.Combine(SistemaPasta, SistemaExe);
+                var instaladoAntigo = Path.Combine(SistemaPastaAntiga, "DLBSistema.exe");
                 var antigo = Path.Combine(Locais.Downloads, "dlb-sistema", "DLB Sistema", "DLBSistema.exe");
                 sis.PastaAntiga = false;
                 if (File.Exists(exe))
@@ -99,6 +100,7 @@ namespace CentralDlb
                     var vt = Path.Combine(SistemaPasta, "versao.txt");
                     sis.VersaoInstalada = File.Exists(vt) ? File.ReadAllText(vt).Trim() : null;
                 }
+                else if (File.Exists(instaladoAntigo)) { sis.ExeInstalado = instaladoAntigo; sis.VersaoInstalada = null; sis.PastaAntiga = true; }
                 else if (File.Exists(antigo)) { sis.ExeInstalado = antigo; sis.VersaoInstalada = null; sis.PastaAntiga = true; }
                 else { sis.ExeInstalado = null; sis.VersaoInstalada = null; }
                 var (ver, url) = Item("sistema");
@@ -153,7 +155,7 @@ namespace CentralDlb
 
             var bxpc = new Programa
             {
-                Id = "baixadorpc", Nome = "Lumen Baixador", Processo = "LumenBaixador",
+                Id = "baixadorpc", Nome = "Lumen Baixador", Processo = "LumenBaixador", ProcessoAntigo = "DLBBaixadorPC",
                 Descricao = "Programa do PC (sem Premiere): cola o link e baixa o vídeo em MP4 ou só o áudio em MP3.",
                 Cor = Tema.Verde,
             };
@@ -335,7 +337,9 @@ namespace CentralDlb
             Log.Info($"DLB Legendas instalado ({p.VersaoNova}).");
         }
 
-        public static string SistemaPasta => Path.Combine(Locais.Local, "Programs", "DLB Sistema");
+        public const string SistemaExe = "LumenSistema.exe";
+        public static string SistemaPasta => Path.Combine(Locais.Local, "Programs", "Lumen Sistema");
+        public static string SistemaPastaAntiga => Path.Combine(Locais.Local, "Programs", "DLB Sistema");
 
         // ---------- instaladores do DLB e do DLB Criativo (Electron/NSIS) ----------
         static async Task InstalarNsis(Programa p, string arquivo, Action<string, int> av)
@@ -367,7 +371,7 @@ namespace CentralDlb
         static async Task InstalarSistema(Programa p, Action<string, int> av)
         {
             if (p.UrlInstalador == null) throw new Exception("Sem internet ou o Lumen Sistema ainda não foi publicado no site.");
-            if (Sistema.Aberto(p.Processo))
+            if (Sistema.Aberto(p.Processo) || Sistema.Aberto(p.ProcessoAntigo))
                 throw new Exception("Feche o Lumen Sistema primeiro (clique com o botão direito no ícone perto do relógio › Sair) e tente de novo.");
 
             if (!TemNet8Desktop())
@@ -385,7 +389,7 @@ namespace CentralDlb
                 if (!TemNet8Desktop()) throw new Exception("O .NET 8 não foi instalado. Tente de novo e aceite a permissão do Windows.");
             }
 
-            var zip = Path.Combine(Locais.Temp, "DLB-Sistema.zip");
+            var zip = Path.Combine(Locais.Temp, "Lumen-Sistema.zip");
             av("Baixando Lumen Sistema…", 0);
             await Rede.Baixar(p.UrlInstalador, zip, pc => av($"Baixando Lumen Sistema… {pc}%", pc));
             av("Instalando Lumen Sistema…", -1);
@@ -395,16 +399,21 @@ namespace CentralDlb
                 if (Directory.Exists(novo)) Directory.Delete(novo, true);
                 ZipFile.ExtractToDirectory(zip, novo);
                 // o .zip pode ter tudo dentro de uma pasta só
-                var dentro = Directory.GetFiles(novo, "DLBSistema.exe", SearchOption.AllDirectories).FirstOrDefault()
-                             ?? throw new Exception("O pacote do Lumen Sistema veio sem o DLBSistema.exe.");
+                var dentro = Directory.GetFiles(novo, SistemaExe, SearchOption.AllDirectories).FirstOrDefault()
+                             ?? Directory.GetFiles(novo, "DLBSistema.exe", SearchOption.AllDirectories).FirstOrDefault()
+                             ?? throw new Exception("O pacote do Lumen Sistema veio sem o programa dentro.");
                 var raiz = Path.GetDirectoryName(dentro);
                 if (Directory.Exists(SistemaPasta)) Directory.Delete(SistemaPasta, true);
                 Directory.Move(raiz, SistemaPasta);
                 if (Directory.Exists(novo)) Directory.Delete(novo, true);
                 File.WriteAllText(Path.Combine(SistemaPasta, "versao.txt"), p.VersaoNova ?? "");
-                var exe = Path.Combine(SistemaPasta, "DLBSistema.exe");
-                Sistema.Atalho(Path.Combine(Sistema.AreaDeTrabalho, "DLB Sistema.lnk"), exe);
-                Sistema.Atalho(Path.Combine(Sistema.MenuIniciar, "DLB Sistema.lnk"), exe);
+                var exe = Path.Combine(SistemaPasta, Path.GetFileName(dentro));
+                Sistema.Atalho(Path.Combine(Sistema.AreaDeTrabalho, "Lumen Sistema.lnk"), exe);
+                Sistema.Atalho(Path.Combine(Sistema.MenuIniciar, "Lumen Sistema.lnk"), exe);
+                // tira o DLB Sistema antigo (programa e atalhos; os dados ficam e o Lumen Sistema copia na 1ª vez)
+                foreach (var l in new[] { Path.Combine(Sistema.AreaDeTrabalho, "DLB Sistema.lnk"), Path.Combine(Sistema.MenuIniciar, "DLB Sistema.lnk") })
+                    try { File.Delete(l); } catch { }
+                try { if (Directory.Exists(SistemaPastaAntiga)) Directory.Delete(SistemaPastaAntiga, true); } catch (Exception e) { Log.Info("apagar Sistema antigo: " + e.Message); }
                 try { File.Delete(zip); } catch { }
             });
             Log.Info($"DLB Sistema instalado ({p.VersaoNova}).");
