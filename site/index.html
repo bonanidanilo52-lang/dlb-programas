@@ -187,7 +187,7 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
         <p>Monitor leve do PC: temperatura, uso, FPS no jogo e modos para jogar e renderizar.</p>
         <ul><li>FPS no jogo sem risco de anti-cheat</li><li>Modo Jogo e Modo Render</li><li>Limpeza, saúde do disco e internet</li><li>Avisos no celular</li></ul>
         <div class="acoes">
-          <a class="btn sec peq" id="bSis" href="https://github.com/bonanidanilo52-lang/dlb-programas/releases/download/sistema/DLB-Sistema.zip"><svg><use href="#i-down"/></svg> Windows (.zip)</a>
+          <a class="btn sec peq" id="bSis" href="https://github.com/bonanidanilo52-lang/dlb-programas/releases/download/sistema/Lumen-Sistema.zip"><svg><use href="#i-down"/></svg> Windows (.zip)</a>
           <div class="ver" id="vSis">Recomendado instalar pela Central (ela também instala o .NET 8 se faltar).</div>
         </div>
       </article>
@@ -274,6 +274,7 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
     if (v.central && v.central.ver) mostra("vCentral", v.central.ver);
     if (v.central && v.central.url) document.getElementById("bCentral").href = v.central.url;
     if (v.baixador_pc && v.baixador_pc.ver) mostra("vBx", v.baixador_pc.ver);
+    if (v.sistema && v.sistema.url) document.getElementById("bSis").href = v.sistema.url;
     if (v.sistema && v.sistema.ver) {
       var el = document.getElementById("vSis");
       el.innerHTML = "Versão de <b>" + data(v.sistema.ver) + "</b> · recomendado instalar pela Central (ela também instala o .NET 8 se faltar).";
