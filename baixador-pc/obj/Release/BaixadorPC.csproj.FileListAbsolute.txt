@@ -5,6 +5,8 @@ C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\BaixadorP
 C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\BaixadorPC.AssemblyInfoInputs.cache
 C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\BaixadorPC.AssemblyInfo.cs
 C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\BaixadorPC.csproj.CoreCompileInputs.cache
-C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\DLBBaixadorPC.exe
 C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-dlb-baixador-pc\DLB Baixador PC\DLBBaixadorPC.exe.config
 C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-dlb-baixador-pc\DLB Baixador PC\DLBBaixadorPC.exe
+C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-lumen-baixador\Lumen Baixador\LumenBaixador.exe.config
+C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-lumen-baixador\Lumen Baixador\LumenBaixador.exe
+C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\LumenBaixador.exe
