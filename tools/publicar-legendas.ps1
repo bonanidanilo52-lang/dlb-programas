@@ -1,4 +1,4 @@
-﻿# Publica o DLB Legendas (plugin do Premiere): empacota ..\dlb-legendas\ext como com.dlb.legendas,
+# Publica o DLB Legendas (plugin do Premiere): empacota ..\dlb-legendas\ext como com.dlb.legendas,
 # junta os programas da transcrição (whisper-cli/whisper-server com Vulkan, do repositório dlb-whisper)
 # e sobe os dois na release "legendas" do dlb-programas. Atualiza site/versoes.json.
 # O "cérebro" (modelo) e o filtro de silêncio a Central baixa direto do Hugging Face.
@@ -8,7 +8,7 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 $raiz = Split-Path $PSScriptRoot -Parent
 $repo = 'bonanidanilo52-lang/dlb-programas'
 $ver = '1.' + (Get-Date -Format 'yyyyMMdd') + '.' + (Get-Date -Format 'HHmm')
-$ext = Join-Path (Split-Path $raiz -Parent) 'dlb-legendas\ext'
+$ext = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lumen\lumen-legendas\ext'
 $bin = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'DLB Legendas\whisper\bin'
 if (-not (Test-Path "$ext\CSXS\manifest.xml")) { throw "Não achei o plugin em $ext" }
 

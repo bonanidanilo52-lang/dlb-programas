@@ -1,4 +1,4 @@
-﻿# Publica o DLB Baixador (plugin do Premiere): empacota ..\dlb-baixador\ext como com.dlb.baixador
+# Publica o DLB Baixador (plugin do Premiere): empacota ..\dlb-baixador\ext como com.dlb.baixador
 # e sobe na release "baixador" do dlb-programas. Atualiza site/versoes.json (chave "baixador").
 # O yt-dlp, o Deno e o ffmpeg não vão no pacote: o próprio painel baixa na 1ª vez.
 # Uso: powershell -ExecutionPolicy Bypass -File tools\publicar-baixador.ps1
@@ -7,7 +7,7 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 $raiz = Split-Path $PSScriptRoot -Parent
 $repo = 'bonanidanilo52-lang/dlb-programas'
 $ver = '1.' + (Get-Date -Format 'yyyyMMdd') + '.' + (Get-Date -Format 'HHmm')
-$ext = Join-Path (Split-Path $raiz -Parent) 'dlb-baixador\ext'
+$ext = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lumen\lumen-baixador-premiere\ext'
 if (-not (Test-Path "$ext\CSXS\manifest.xml")) { throw "Não achei o plugin em $ext" }
 
 $tmp = Join-Path $env:TEMP 'publicar-dlb-baixador'
