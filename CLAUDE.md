@@ -69,6 +69,17 @@ Cada programa tem `Id`, `Nome`, `Processo` e `ProcessoAntigo`. Quando ainda est�
 - O yt-dlp ele baixa na 1ª vez para `Documentos\Lumen Baixador\bin`.
 - ffmpeg e Deno ele reaproveita de `Documentos\DLB Baixador\bin` (do painel do Premiere) ou do PATH. Sem ffmpeg, baixa até 720p.
 - O zip leva também uma cópia `DLBBaixadorPC.exe`, para a Central antiga (DLB) conseguir instalar.
+- 09/12/2026 (problemas relatados pelo Danilo):
+  - **"Diz que baixou mas não baixa"**: o nome era só `%(title)`, e no Instagram todo post de um perfil tem o mesmo
+    título ("Video by nasa"). O yt-dlp via o arquivo com o mesmo nome, pulava e saía com código 0 → "Pronto!" sem baixar.
+    Agora o nome leva o id: redes sociais `autor - começo da legenda [id]`, resto `título [id]`. Se o arquivo final é
+    mais velho que o início do download (`--no-mtime`), avisa "Esse vídeo já estava na pasta". Sucesso só se o arquivo existe.
+  - **"Trava no 2º link seguido"**: com download rodando o campo ficava travado e o botão grande virava "Cancelar".
+    Agora há **fila**: o botão vira "Colocar na fila · N esperando", Cancelar fica no rodapé (cancela o atual e limpa a fila),
+    resumo no fim. Ao voltar para a janela, cola sozinho um link novo copiado (antes só ao abrir o programa).
+  - Espera o yt-dlp sair e as saídas terminarem (máx. 5 s) em vez de 150 ms fixos.
+  - `Documentos\Lumen Baixador\registro.txt`: cada link, o comando, o arquivo e o erro completo do yt-dlp.
+  - Testado no monitor 2 com 2 reels do mesmo perfil + 1 TikTok na fila (mensagens de janela, sem roubar o foco).
 
 ## Endereços
 - **Repositório público:** `bonanidanilo52-lang/dlb-programas`. As releases têm tag fixa e são substituídas com `--clobber`:

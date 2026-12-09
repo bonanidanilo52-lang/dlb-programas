@@ -10,3 +10,5 @@ C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-dlb-baixador-pc\DLB Baixador 
 C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-lumen-baixador\Lumen Baixador\LumenBaixador.exe.config
 C:\Users\bonan_nxmqqr2\AppData\Local\Temp\publicar-lumen-baixador\Lumen Baixador\LumenBaixador.exe
 C:\Users\bonan_nxmqqr2\Downloads\dlb-programas\baixador-pc\obj\Release\LumenBaixador.exe
+C:\Users\bonan_nxmqqr2\AppData\Local\Temp\claude\fa32f2fb1dff133f\5c853f98-09d3-4b7f-859a-4366b5bf1614\scratchpad\bxpc\LumenBaixador.exe.config
+C:\Users\bonan_nxmqqr2\AppData\Local\Temp\claude\fa32f2fb1dff133f\5c853f98-09d3-4b7f-859a-4366b5bf1614\scratchpad\bxpc\LumenBaixador.exe

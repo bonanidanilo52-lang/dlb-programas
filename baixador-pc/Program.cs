@@ -129,7 +129,7 @@ namespace BaixadorPc
 
         readonly TextBox link = new TextBox();
         readonly Botao colar = new Botao("Colar"), baixar = new Botao("Baixar"), trocarPasta = new Botao("Alterar"),
-            abrir = new Botao("Abrir pasta"), atualizar = new Botao("Atualizar motor");
+            abrir = new Botao("Abrir pasta"), atualizar = new Botao("Atualizar motor"), cancelar = new Botao("Cancelar");
         readonly Botao[] formatos = { new Botao("Melhor qualidade"), new Botao("1080p"), new Botao("720p"), new Botao("Só áudio MP3") };
         readonly Label pastaTxt = new Label(), titulo = new Label(), status = new Label(), detalhe = new Label();
         readonly Barra barra = new Barra();
@@ -139,7 +139,15 @@ namespace BaixadorPc
         Process proc;
         bool cancelado, baixando;
         DateTime inicio;
-        string ultimoErro, ultimoArquivo;
+        string ultimoErro, ultimoArquivo, ultimoLink;
+
+        /// <summary>Fila: links colados enquanto outro baixa esperam a vez (antes era preciso esperar ou reabrir o programa).</summary>
+        class Pedido { public string Url; public int Formato; }
+        readonly System.Collections.Generic.Queue<Pedido> fila = new System.Collections.Generic.Queue<Pedido>();
+        string atual;
+        int feitos, falhas, repetidos; string motivoFalha;
+        readonly System.Collections.Generic.List<string> saidaErro = new System.Collections.Generic.List<string>();
+        static readonly string Registro = Path.Combine(Pasta, "registro.txt");
 
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
 
@@ -209,7 +217,8 @@ namespace BaixadorPc
             // ---- botão principal ----
             baixar.Location = new Point(28, 322); baixar.Size = new Size(564, 50); baixar.Raio = 10;
             baixar.Fundo = Cor.Branco; baixar.Frente = Color.Black; baixar.Font = new Font("Segoe UI Semibold", 12f);
-            baixar.Click += async (s, e) => { if (baixando) Cancelar(); else await Baixar(); };
+            // com outro baixando, o "Baixar" coloca o link na fila (o Cancelar fica no rodapé)
+            baixar.Click += (s, e) => Pedir();
             Controls.Add(baixar);
 
             // ---- andamento ----
@@ -229,21 +238,34 @@ namespace BaixadorPc
             atualizar.Location = new Point(136, 462); atualizar.Size = new Size(130, 26); atualizar.Fundo = Cor.Fundo; atualizar.Frente = Cor.Apagado; atualizar.Font = new Font("Segoe UI", 9f);
             atualizar.Click += async (s, e) => await AtualizarMotor();
             Controls.Add(abrir); Controls.Add(atualizar);
+            cancelar.Location = new Point(482, 460); cancelar.Size = new Size(110, 30); cancelar.Fundo = Cor.Cartao2;
+            cancelar.Frente = Cor.Vermelho; cancelar.Contorno = Cor.Vermelho; cancelar.Font = new Font("Segoe UI", 9f); cancelar.Visible = false;
+            cancelar.Click += (s, e) => Cancelar();
+            Controls.Add(cancelar);
 
             DefinirPasta(LerPasta());
             Escolher(0);
             Pronto("Cole um link e clique em Baixar.");
 
             AcceptButton = null;
-            link.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!baixando) await Baixar(); } };
+            link.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Pedir(); } };
+            // voltou para a janela com um link novo copiado: já cola (antes só colava ao abrir o programa)
+            Activated += (s, e) => ColarDaAreaDeTransferencia();
             HandleCreated += (s, e) => { try { int sim = 1; DwmSetWindowAttribute(Handle, 20, ref sim, 4); } catch { } }; // barra de título escura
             Shown += (s, e) =>
             {
-                try { var c = (Clipboard.GetText() ?? "").Trim(); if (c.StartsWith("http")) link.Text = c; } catch { }
+                ColarDaAreaDeTransferencia();
                 link.Focus(); link.SelectionStart = link.Text.Length;
                 _ = Task.Run(() => AquecerMotor());
             };
-            FormClosing += (s, e) => { if (baixando) { cancelado = true; Matar(); } };
+            FormClosing += (s, e) =>
+            {
+                if (!baixando) return;
+                var r = MessageBox.Show(this, "Ainda tem download " + (fila.Count > 0 ? "na fila" : "em andamento") + ". Fechar e cancelar?",
+                    "Lumen Baixador", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (r != DialogResult.Yes) { e.Cancel = true; return; }
+                fila.Clear(); cancelado = true; Matar();
+            };
         }
 
         // ---------- tela ----------
@@ -264,16 +286,46 @@ namespace BaixadorPc
         void Pronto(string t) { titulo.Text = ""; Status(t); detalhe.Text = ""; }
         void Status(string t, Color? cor = null) { status.Text = t; status.ForeColor = cor ?? Cor.Apagado; }
 
+        /// <summary>Baixando: o campo do link, o Colar e os formatos continuam livres (o próximo link vai para a fila).</summary>
         void ModoBaixando(bool sim)
         {
             baixando = sim;
-            baixar.Text = sim ? "Cancelar" : "Baixar";
-            baixar.Fundo = sim ? Cor.Cartao2 : Cor.Branco; baixar.Frente = sim ? Cor.Vermelho : Color.Black;
-            baixar.Contorno = sim ? Cor.Vermelho : Color.Empty; baixar.Invalidate();
-            foreach (var b in formatos) b.Enabled = !sim;
-            colar.Enabled = trocarPasta.Enabled = atualizar.Enabled = !sim; link.ReadOnly = sim;
+            trocarPasta.Enabled = atualizar.Enabled = !sim;
+            cancelar.Visible = sim; cancelar.Enabled = true;
             barra.Cheio = Cor.Azul;
             if (sim) { barra.Visible = true; barra.Valor = -1; }
+            AtualizarBotao();
+        }
+
+        void AtualizarBotao()
+        {
+            baixar.Text = !baixando ? "Baixar" : fila.Count > 0 ? $"Colocar na fila  ·  {fila.Count} esperando" : "Colocar na fila";
+            baixar.Invalidate();
+        }
+
+        /// <summary>Põe o link copiado no campo, se for um link novo (não o que acabou de baixar nem um que já está na fila).</summary>
+        void ColarDaAreaDeTransferencia()
+        {
+            try
+            {
+                if (link.Text.Trim() != "") return;
+                var c = (Clipboard.GetText() ?? "").Trim();
+                if (!c.StartsWith("http") || c == ultimoLink || c == atual || fila.Any(p => p.Url == c)) return;
+                link.Text = c; link.SelectionStart = link.Text.Length;
+            }
+            catch { }
+        }
+
+        static void Registrar(string s)
+        {
+            try
+            {
+                Directory.CreateDirectory(Pasta);
+                var fi = new FileInfo(Registro);
+                if (fi.Exists && fi.Length > 400000) { var t = File.ReadAllText(Registro); File.WriteAllText(Registro, t.Substring(t.Length - 150000)); }
+                File.AppendAllText(Registro, DateTime.Now.ToString("dd/MM HH:mm:ss") + "  " + s + Environment.NewLine, Encoding.UTF8);
+            }
+            catch { }
         }
 
         void AbrirPasta()
@@ -412,12 +464,53 @@ namespace BaixadorPc
         static string Aspas(string s) => "\"" + s.Replace("\"", "\\\"") + "\"";
 
         // ---------- download ----------
-        async Task Baixar()
+        /// <summary>"Baixar": põe o link na fila e, se nada estiver baixando, vai baixando um por um até a fila acabar.</summary>
+        async void Pedir()
         {
+            if (!baixar.Enabled) return; // atualizando o motor
             var url = link.Text.Trim();
-            if (!url.StartsWith("http")) { Status("Cole um link que comece com http.", Cor.Vermelho); link.Focus(); return; }
-            cancelado = false; ultimoErro = null; ultimoArquivo = null; inicio = DateTime.Now;
+            if (!url.StartsWith("http")) { if (!baixando) Status("Cole um link que comece com http.", Cor.Vermelho); link.Focus(); return; }
+            if (url == atual || fila.Any(p => p.Url == url)) { link.Text = ""; if (!baixando) Status("Esse link já está na fila.", Cor.Laranja); return; }
+            fila.Enqueue(new Pedido { Url = url, Formato = formato });
+            ultimoLink = url; link.Text = ""; link.Focus();
+            Registrar("Na fila: " + url + " (formato " + formatos[formato].Text + ")");
+            if (baixando) { AtualizarBotao(); return; } // o laço abaixo já está rodando e pega este depois
+
+            feitos = falhas = repetidos = 0; motivoFalha = null;
             ModoBaixando(true);
+            try
+            {
+                while (fila.Count > 0)
+                {
+                    var p = fila.Dequeue(); AtualizarBotao();
+                    await Baixar(p);
+                }
+            }
+            finally { atual = null; ModoBaixando(false); }
+            int total = feitos + falhas + repetidos;
+            if (!cancelado && total > 1)
+            {
+                titulo.Text = ""; detalhe.Text = "";
+                var r = $"Pronto: {feitos} baixado" + (feitos == 1 ? "" : "s");
+                if (repetidos > 0) r += $"  ·  {repetidos} já estava" + (repetidos == 1 ? "" : "m") + " na pasta";
+                if (falhas > 0) r += $"  ·  {falhas} não baixou: " + motivoFalha;
+                Status(r, falhas > 0 ? Cor.Laranja : Cor.Verde);
+                barra.Visible = feitos > 0; barra.Valor = 1; barra.Cheio = falhas > 0 ? Cor.Laranja : Cor.Verde;
+            }
+        }
+
+        static bool Rede(string u)
+        {
+            u = u.ToLowerInvariant();
+            return new[] { "instagram.com", "tiktok.com", "facebook.com", "fb.watch", "x.com/", "twitter.com", "threads.net", "pinterest.", "pin.it", "kwai" }.Any(u.Contains);
+        }
+
+        async Task Baixar(Pedido pedido)
+        {
+            var url = pedido.Url; var formato = pedido.Formato; atual = url;
+            cancelado = false; ultimoErro = null; ultimoArquivo = null; inicio = DateTime.Now;
+            lock (saidaErro) saidaErro.Clear();
+            barra.Visible = true; barra.Valor = -1; barra.Cheio = Cor.Azul;
             titulo.Text = ""; Status("Analisando o link…"); detalhe.Text = "";
             try
             {
@@ -444,7 +537,12 @@ namespace BaixadorPc
                 a.Append("--print ").Append(Aspas("video:TITULO|%(title)s")).Append(' ');
                 a.Append("--print after_move:filepath ");
                 a.Append("-f ").Append(Aspas(sel)).Append(' ');
-                a.Append("-o ").Append(Aspas(Path.Combine(pasta, "%(title).150B.%(ext)s"))).Append(' ');
+                // nome sempre com o id do vídeo: no Instagram o "título" de todo post de um perfil é igual ("Video by nasa"),
+                // e o yt-dlp achava que o 2º já estava baixado — dizia "Pronto!" sem baixar nada.
+                var nome = Rede(url) ? "%(uploader,channel,uploader_id).30B - %(description,title).70B [%(id)s].%(ext)s"
+                                     : "%(title).150B [%(id)s].%(ext)s";
+                a.Append("-o ").Append(Aspas(Path.Combine(pasta, nome))).Append(' ');
+                a.Append("--replace-in-metadata title,description ").Append(Aspas(@"\s+")).Append(' ').Append(Aspas(" ")).Append(' ');
                 if (ff) a.Append("--ffmpeg-location ").Append(Aspas(Path.GetDirectoryName(ffmpeg))).Append(' ');
                 if (formato < 3) a.Append("--merge-output-format mp4 ");
                 if (ff && formato == 3) a.Append("-x --audio-format mp3 --audio-quality 0 ");
@@ -458,43 +556,85 @@ namespace BaixadorPc
                 };
                 if (deno != null) psi.EnvironmentVariables["PATH"] = Path.GetDirectoryName(deno) + ";" + psi.EnvironmentVariables["PATH"];
 
-                proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-                var fim = new TaskCompletionSource<int>();
-                proc.OutputDataReceived += (s, e) => { if (e.Data != null) try { BeginInvoke((Action)(() => Linha(e.Data))); } catch { } };
-                proc.ErrorDataReceived += (s, e) => { if (e.Data != null && e.Data.StartsWith("ERROR")) ultimoErro = e.Data; };
-                proc.Exited += (s, e) => fim.TrySetResult(proc.ExitCode);
-                proc.Start(); proc.BeginOutputReadLine(); proc.BeginErrorReadLine();
-                var cod = await fim.Task;
-                await Task.Delay(150); // deixa chegar as últimas linhas
+                Registrar("Baixando: " + url + "\n    yt-dlp " + a);
+                var p = new Process { StartInfo = psi };
+                proc = p;
+                var fimSaida = new TaskCompletionSource<bool>(); var fimErro = new TaskCompletionSource<bool>();
+                p.OutputDataReceived += (s, e) =>
+                {
+                    if (e.Data == null) { fimSaida.TrySetResult(true); return; }
+                    try { BeginInvoke((Action)(() => Linha(e.Data))); } catch { }
+                };
+                p.ErrorDataReceived += (s, e) =>
+                {
+                    if (e.Data == null) { fimErro.TrySetResult(true); return; }
+                    if (e.Data.StartsWith("ERROR")) ultimoErro = e.Data;
+                    lock (saidaErro) { saidaErro.Add(e.Data); if (saidaErro.Count > 40) saidaErro.RemoveAt(0); }
+                };
+                p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                // espera o yt-dlp sair E as últimas linhas chegarem (antes esperava só 150 ms e às vezes perdia
+                // a linha com o caminho do arquivo); no máximo 5 s, caso algum programa filho segure a saída aberta
+                var cod = await Task.Run(() => { while (!p.WaitForExit(500)) { } return p.ExitCode; });
+                await Task.WhenAny(Task.WhenAll(fimSaida.Task, fimErro.Task), Task.Delay(5000));
+                await Task.Delay(50); // deixa a tela processar as últimas linhas
 
                 if (cancelado) throw new OperationCanceledException();
-                if (cod == 0)
+                string erroTxt;
+                lock (saidaErro) erroTxt = string.Join("\n    ", saidaErro);
+                if (cod == 0 && ultimoArquivo != null && File.Exists(ultimoArquivo))
                 {
-                    barra.Valor = 1; barra.Cheio = Cor.Verde;
-                    if (ultimoArquivo != null) titulo.Text = Path.GetFileName(ultimoArquivo);
-                    var tam = ultimoArquivo != null && File.Exists(ultimoArquivo) ? $"{new FileInfo(ultimoArquivo).Length / 1048576.0:0.0} MB" : "";
-                    Status("Pronto! ✓  Clique em \"Abrir pasta\" para ver.", Cor.Verde); detalhe.Text = tam;
-                    link.Text = "";
+                    var fi = new FileInfo(ultimoArquivo);
+                    bool jaTinha = fi.LastWriteTime < inicio.AddSeconds(-2); // --no-mtime: arquivo novo tem a hora de agora
+                    titulo.Text = fi.Name;
+                    detalhe.Text = $"{fi.Length / 1048576.0:0.0} MB";
+                    barra.Valor = 1;
+                    if (jaTinha)
+                    {
+                        repetidos++; barra.Cheio = Cor.Laranja;
+                        Status("Esse vídeo já estava na pasta (não baixei de novo).", Cor.Laranja);
+                    }
+                    else
+                    {
+                        feitos++; barra.Cheio = Cor.Verde;
+                        Status("Pronto! ✓  Clique em \"Abrir pasta\" para ver.", Cor.Verde);
+                    }
+                    Registrar((jaTinha ? "JÁ EXISTIA: " : "OK: ") + fi.FullName + $" ({fi.Length / 1024} KB, {(DateTime.Now - inicio).TotalSeconds:0} s)");
                 }
-                else { barra.Visible = false; Status(Traduzir(ultimoErro), Cor.Vermelho); detalhe.Text = ""; }
+                else
+                {
+                    falhas++;
+                    var msg = cod == 0 ? "O download terminou, mas o arquivo não apareceu na pasta. Clique em \"Atualizar motor\" e tente de novo."
+                                       : Traduzir(ultimoErro);
+                    motivoFalha = msg;
+                    barra.Visible = false; Status(msg, Cor.Vermelho); detalhe.Text = "";
+                    Registrar($"ERRO (saída {cod}, arquivo {ultimoArquivo ?? "nenhum"}): {url}\n    {erroTxt}");
+                }
             }
             catch (OperationCanceledException)
             {
                 barra.Visible = false; titulo.Text = ""; detalhe.Text = "";
                 Status("Download cancelado.", Cor.Laranja);
+                Registrar("Cancelado: " + url);
                 await Task.Run(() => LimparRestos());
             }
-            catch (Exception ex) { barra.Visible = false; Status("Erro: " + ex.Message, Cor.Vermelho); }
-            finally { proc = null; ModoBaixando(false); link.Focus(); }
+            catch (Exception ex)
+            {
+                falhas++; motivoFalha = ex.Message;
+                barra.Visible = false; Status("Erro: " + ex.Message, Cor.Vermelho);
+                Registrar("ERRO: " + url + " → " + ex);
+            }
+            finally { proc = null; }
         }
 
+        /// <summary>Cancela o download atual e esvazia a fila.</summary>
         void Cancelar()
         {
             if (!baixando || cancelado) return;
+            fila.Clear(); AtualizarBotao();
             cancelado = true;
             Status("Cancelando…", Cor.Laranja);
-            baixar.Enabled = false;
-            Task.Run(() => Matar()).ContinueWith(_ => BeginInvoke((Action)(() => baixar.Enabled = true)));
+            cancelar.Enabled = false;
+            Task.Run(() => Matar()).ContinueWith(_ => BeginInvoke((Action)(() => cancelar.Enabled = true)));
         }
 
         /// <summary>Fecha o yt-dlp e tudo que ele abriu (ffmpeg, Deno).</summary>
