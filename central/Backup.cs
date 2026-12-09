@@ -32,6 +32,7 @@ namespace CentralDlb
         public bool CodigoLegendasFeito { get; set; }
         public bool CodigoBaixadorFeito { get; set; }
         public bool CodigoLumenFeito { get; set; }
+        public bool CodigoAndroidFeito { get; set; }
 
         static string Arq => Path.Combine(Locais.Dados, "config.json");
 
@@ -77,6 +78,14 @@ namespace CentralDlb
                                           Path.Combine(lumen, "lumen-legendas"), Path.Combine(lumen, "lumen-baixador-premiere"), Path.Combine(Locais.Documentos, "Lumen Import") })
                     if (Directory.Exists(p) && !c.Codigo.Contains(p, StringComparer.OrdinalIgnoreCase)) c.Codigo.Add(p);
                 c.CodigoLumenFeito = true;
+            }
+            if (!c.CodigoAndroidFeito)
+            {
+                // Lumen Baixador Android (09/12/2026): a pasta tem a chave de assinatura (lumen-baixador.keystore).
+                // Sem ela o celular recusa as atualizações do app. build/.gradle/dist ficam de fora (Ignorar).
+                var p = Path.Combine(Locais.Documentos, "Lumen", "lumen-baixador-android");
+                if (Directory.Exists(p) && !c.Codigo.Contains(p, StringComparer.OrdinalIgnoreCase)) c.Codigo.Add(p);
+                c.CodigoAndroidFeito = true;
             }
             return c;
         }
