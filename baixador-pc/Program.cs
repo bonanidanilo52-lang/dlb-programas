@@ -44,7 +44,9 @@ namespace BaixadorPc
             p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
             p.CloseFigure(); return p;
         }
-        public static Color Clarear(Color c, int q) => Color.FromArgb(c.A, Math.Min(255, c.R + q), Math.Min(255, c.G + q), Math.Min(255, c.B + q));
+        // limita entre 0 e 255: escurecer o fundo quase preto (botão "Abrir pasta" apertado) dava -3 e derrubava o programa
+        public static Color Clarear(Color c, int q) => Color.FromArgb(c.A, Lim(c.R + q), Lim(c.G + q), Lim(c.B + q));
+        static int Lim(int v) => Math.Max(0, Math.Min(255, v));
     }
 
     /// <summary>Botão arredondado desenhado à mão (normal, principal ou "pílula" de escolha).</summary>
