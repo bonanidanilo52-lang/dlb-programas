@@ -22,5 +22,9 @@
     "legendas_whisper":  {
                              "ver":  "1.20261209.1831",
                              "url":  "https://github.com/bonanidanilo52-lang/dlb-programas/releases/download/legendas/DLB-Legendas-Transcricao.zip"
+                         },
+    "baixador_android":  {
+                             "ver":  "1.20261209.1833",
+                             "url":  "https://github.com/bonanidanilo52-lang/dlb-programas/releases/download/baixador-android/Lumen-Baixador.apk"
                          }
 }
