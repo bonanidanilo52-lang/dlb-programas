@@ -26,5 +26,9 @@
     "baixador_android":  {
                              "ver":  "1.20261209.1833",
                              "url":  "https://github.com/bonanidanilo52-lang/dlb-programas/releases/download/baixador-android/Lumen-Baixador.apk"
-                         }
+                         },
+    "launcher":  {
+                     "ver":  "1.20261213.0142",
+                     "url":  "https://github.com/bonanidanilo52-lang/dlb-programas/releases/download/launcher/Lumen-Launcher.apk"
+                 }
 }
