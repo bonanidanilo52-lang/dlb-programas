@@ -33,6 +33,7 @@ namespace CentralDlb
         public bool CodigoBaixadorFeito { get; set; }
         public bool CodigoLumenFeito { get; set; }
         public bool CodigoAndroidFeito { get; set; }
+        public bool CodigoLauncherFeito { get; set; }
 
         static string Arq => Path.Combine(Locais.Dados, "config.json");
 
@@ -86,6 +87,13 @@ namespace CentralDlb
                 var p = Path.Combine(Locais.Documentos, "Lumen", "lumen-baixador-android");
                 if (Directory.Exists(p) && !c.Codigo.Contains(p, StringComparer.OrdinalIgnoreCase)) c.Codigo.Add(p);
                 c.CodigoAndroidFeito = true;
+            }
+            if (!c.CodigoLauncherFeito)
+            {
+                // Lumen Launcher (13/12/2026): a pasta tem a chave de assinatura (lumen-launcher.keystore).
+                var p = Path.Combine(Locais.Documentos, "Lumen", "lumen-launcher");
+                if (Directory.Exists(p) && !c.Codigo.Contains(p, StringComparer.OrdinalIgnoreCase)) c.Codigo.Add(p);
+                c.CodigoLauncherFeito = true;
             }
             return c;
         }
